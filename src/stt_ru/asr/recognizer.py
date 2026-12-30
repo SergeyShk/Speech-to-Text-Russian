@@ -118,7 +118,7 @@ class Recognizer:
         Модель задается именем onnx-asr: gigaam-v4-e2e-rnnt (по умолчанию), gigaam-v4-rnnt,
         t-tech/t-one, alphacep/vosk-model-ru, onnx-community/whisper-large-v3-turbo и другие.
         При первом использовании модель скачивается с Hugging Face в его кэш, дальше
-        загружается из кэша. Ревизия файлов GigaAM и Silero VAD закреплена (см. model_revision).
+        загружается из кэша. Ревизия файлов GigaAM v4 и Silero VAD закреплена (см. model_revision).
         Если у модели нет весов int8, загружаются исходные веса с предупреждением
 
     Аргументы:
