@@ -2,6 +2,7 @@ import re
 
 import numpy as np
 import pytest
+from huggingface_hub.errors import LocalEntryNotFoundError
 from onnx_asr.adapters import SegmentResult, TimestampedSegmentResult
 from onnx_asr.utils import ModelFileNotFoundError, ModelNotSupportedError
 
@@ -179,6 +180,29 @@ def test_quantization_fallback(fake, monkeypatch):
     assert [kwargs["quantization"] for _, _, kwargs in loads["model"]] == [None]
 
 
+def unavailable():
+    error = ModelFileNotFoundError("<missing files in local snapshot>", "org/model")
+    error.__cause__ = LocalEntryNotFoundError("сеть недоступна")
+    return error
+
+
+def test_no_fallback_without_network(fake, monkeypatch, recwarn):
+    """Сбой сети не принимается за отсутствие весов int8"""
+    quantizations = []
+
+    def load_model(model, path=None, **kwargs):
+        quantizations.append(kwargs["quantization"])
+        raise unavailable()
+
+    monkeypatch.setattr(recognizer.onnx_asr, "load_model", load_model)
+    with pytest.raises(
+        ModelError, match=r"модель org/model с квантизацией int8: сеть недоступна$"
+    ):
+        Recognizer("org/model")
+    assert quantizations == ["int8"]
+    assert not recwarn.list
+
+
 def test_model_without_int8_not_searched(fake):
     _, loads = fake
     with pytest.warns(UserWarning, match="У модели t-tech/t-one нет весов int8"):
@@ -335,7 +359,16 @@ def test_vad_load_error(fake, monkeypatch):
         raise OSError("нет сети")
 
     monkeypatch.setattr(recognizer.onnx_asr, "load_vad", load_vad)
-    with pytest.raises(ModelError, match="нет сети"):
+    with pytest.raises(ModelError, match=r"Не удалось загрузить Silero VAD: нет сети$"):
+        Recognizer()
+
+
+def test_vad_not_in_cache(fake, monkeypatch):
+    def load_vad(model="silero", **kwargs):
+        raise unavailable()
+
+    monkeypatch.setattr(recognizer.onnx_asr, "load_vad", load_vad)
+    with pytest.raises(ModelError, match=r"Не удалось загрузить Silero VAD: сеть недоступна$"):
         Recognizer()
 
 

@@ -9,7 +9,7 @@ from onnx_asr.manager import Manager
 from onnx_asr.model_specs import create_se_resolver, create_vad_resolver
 from onnx_asr.utils import SampleRates
 
-from ..asr.recognizer import SAMPLE_RATES, default_providers, stdout_to_stderr
+from ..asr.recognizer import SAMPLE_RATES, default_providers, hub_error, stdout_to_stderr
 from ..audio.loader import Samples
 from ..exceptions import AudioError, ModelError, ParameterError, StoppedError
 from .clustering import DEFAULT_THRESHOLD, check_speakers, cluster
@@ -106,7 +106,9 @@ class Diarizer:
                     files["model"], sess_options=options, providers=chosen
                 )
         except Exception as error:
-            raise ModelError(f"Не удалось загрузить модели диаризации: {error}") from error
+            raise ModelError(
+                f"Не удалось загрузить модели диаризации: {hub_error(error) or error}"
+            ) from error
 
     def diarize(
         self,

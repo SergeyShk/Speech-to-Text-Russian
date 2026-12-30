@@ -10,6 +10,7 @@ from typing import Any, cast, get_args
 import numpy as np
 import onnx_asr
 import onnxruntime as rt
+from huggingface_hub.errors import LocalEntryNotFoundError
 from onnx_asr.adapters import TextResultsAsrAdapter, TimestampedSegmentResult, VadAdapter
 from onnx_asr.utils import ModelFileNotFoundError, SampleRates
 
@@ -97,6 +98,23 @@ def model_revision(model: str) -> str | None:
     return None
 
 
+def hub_error(error: Exception) -> LocalEntryNotFoundError | None:
+    """
+    Ошибка сети или кэша Hugging Face, из-за которой не нашлись файлы модели
+
+    Описание:
+        onnx-asr сообщает о ней как об отсутствующем файле, а саму ошибку оставляет причиной
+
+    Аргументы:
+        error (Exception): Ошибка загрузки модели
+
+    Вывод:
+        LocalEntryNotFoundError: Ошибка huggingface_hub; None, если дело не в сети и не в кэше
+    """
+    cause = error.__cause__
+    return cause if isinstance(cause, LocalEntryNotFoundError) else None
+
+
 class Recognizer:
     """
     Распознавание речи моделью onnx-asr с поиском речи Silero VAD
@@ -156,6 +174,12 @@ class Recognizer:
     def _load_all(self, quantization: str | None) -> tuple[TextResultsAsrAdapter, VadAdapter]:
         try:
             asr = self._load_weights(quantization)
+        except Exception as error:
+            variant = f" с квантизацией {self.quantization}" if self.quantization else ""
+            raise ModelError(
+                f"Не удалось загрузить модель {self.model}{variant}: {hub_error(error) or error}"
+            ) from error
+        try:
             silero = onnx_asr.load_vad(
                 "silero",
                 revision=VAD_REVISION,
@@ -163,9 +187,8 @@ class Recognizer:
                 providers=self._providers,
             )
         except Exception as error:
-            variant = f" с квантизацией {self.quantization}" if self.quantization else ""
             raise ModelError(
-                f"Не удалось загрузить модель {self.model}{variant}: {error}"
+                f"Не удалось загрузить Silero VAD: {hub_error(error) or error}"
             ) from error
         return asr, silero
 
@@ -176,8 +199,9 @@ class Recognizer:
             return self._fall_back(quantization)
         try:
             return self._load(quantization)
-        except ModelFileNotFoundError:
-            if self._model_dir is not None and self._model_dir.is_dir():
+        except ModelFileNotFoundError as error:
+            # Без сети неизвестно, есть ли у модели int8
+            if hub_error(error) or (self._model_dir is not None and self._model_dir.is_dir()):
                 raise
             return self._fall_back(quantization)
 

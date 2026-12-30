@@ -2,6 +2,8 @@ from itertools import groupby
 
 import numpy as np
 import pytest
+from huggingface_hub.errors import LocalEntryNotFoundError
+from onnx_asr.utils import ModelFileNotFoundError
 
 from stt_ru.diarization import Diarizer, diarizer
 from stt_ru.exceptions import AudioError, ModelError, ParameterError, StoppedError
@@ -285,4 +287,15 @@ def test_load_failure(monkeypatch):
 
     monkeypatch.setattr(diarizer, "create_se_resolver", broken)
     with pytest.raises(ModelError, match="Не удалось загрузить модели диаризации: нет сети"):
+        Diarizer()
+
+
+def test_load_without_network(monkeypatch):
+    def broken(*args, **kwargs):
+        raise ModelFileNotFoundError("<missing files>", "org/model") from LocalEntryNotFoundError(
+            "сеть недоступна"
+        )
+
+    monkeypatch.setattr(diarizer, "create_se_resolver", broken)
+    with pytest.raises(ModelError, match=r"модели диаризации: сеть недоступна$"):
         Diarizer()
