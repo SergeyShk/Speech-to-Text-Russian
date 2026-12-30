@@ -2535,15 +2535,15 @@ wheels = [
 
 [[package]]
 name = "onnx-asr"
-version = "0.12.0"
+version = "0.13.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/4c/11/136f556cda02ecc172674dcea79232e9e84e74b951bbcd2e2722117f633b/onnx_asr-0.12.0.tar.gz", hash = "sha256:c1fcacddbced392f9f769ed5c6223f4ce739a6e4549346de33b9b520d4ead713", size = 45991, upload-time = "2026-07-15T00:09:58.852Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/2a/7e/769b3d2396cf668bd479943234ac967d82b051a8d9ac6ff350c477b971a0/onnx_asr-0.13.0.tar.gz", hash = "sha256:e095c2c4c45ed6f910e50a2d98ee40f2d99a1e7bdeb4a2355e83c14a19083fd1", size = 87076, upload-time = "2026-12-11T05:10:23.712Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/6a/60/2fa469a2ee674c35ab48821a1039762ae7b9d0b88188ac1012e779477f76/onnx_asr-0.12.0-py3-none-any.whl", hash = "sha256:5e7ceca454609819ea7833f61e2302e0c8f6ece4f8a78b66c5daba53cb51de4a", size = 3980006, upload-time = "2026-07-15T00:09:57.322Z" },
+    { url = "https://files.pythonhosted.org/packages/b4/80/ae4dee0244d9053631764e3ee52493432c54e181fd37d777951329f39c30/onnx_asr-0.13.0-py3-none-any.whl", hash = "sha256:086b6b8caf6986e23d80a992dec4066e4427df315345a0bb0f342002861141cd", size = 340379, upload-time = "2026-12-11T05:10:21.994Z" },
 ]
 
 [package.optional-dependencies]
@@ -3901,7 +3901,7 @@ wheels = [
 
 [[package]]
 name = "stt-ru"
-version = "0.4.0"
+version = "0.5.0.dev1"
 source = { editable = "." }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -3987,7 +3987,7 @@ requires-dist = [
     { name = "imageio-ffmpeg", marker = "extra == 'ffmpeg'", specifier = ">=0.6" },
     { name = "jiwer", marker = "extra == 'eval'", specifier = ">=3.0.3" },
     { name = "numpy", specifier = ">=1.26" },
-    { name = "onnx-asr", extras = ["cpu", "hub"], specifier = ">=0.12,<0.13" },
+    { name = "onnx-asr", extras = ["cpu", "hub"], specifier = ">=0.13,<0.14" },
     { name = "python-multipart", marker = "extra == 'service'", specifier = ">=0.0.33" },
     { name = "soundfile", specifier = ">=0.12.1" },
     { name = "starlette", marker = "extra == 'service'", specifier = ">=1.3.1" },

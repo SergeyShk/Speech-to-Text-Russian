@@ -591,7 +591,7 @@ class TestEvaluate:
         assert cli._known_model("nemo-conformer-ctc")
         assert cli._known_model("org/any")
         assert not cli._known_model("gigaam-v3-e2e-rnn")
-        monkeypatch.setitem(sys.modules, "onnx_asr.loader", None)
+        monkeypatch.setitem(sys.modules, "onnx_asr.model_specs", None)
         assert cli._known_model("gigaam-v3-e2e-rnn")
 
     def test_unknown_model_checked_first(self, fake, manifest, capsys):

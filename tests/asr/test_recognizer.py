@@ -1,7 +1,9 @@
+import re
+
 import numpy as np
 import pytest
+from onnx_asr.adapters import SegmentResult, TimestampedSegmentResult
 from onnx_asr.utils import ModelFileNotFoundError, ModelNotSupportedError
-from onnx_asr.vad import SegmentResult, TimestampedSegmentResult
 
 from stt_ru.asr import DEFAULT_MODEL, DEFAULT_QUANTIZATION, SAMPLE_RATES, Recognizer, recognizer
 from stt_ru.exceptions import AudioError, ModelError
@@ -13,6 +15,7 @@ class FakeAdapter:
         self.vad = None
         self.vad_options = None
         self.calls = []
+        self.batch_sizes = []
         self.timed = []
 
     def with_vad(self, vad, **options):
@@ -22,15 +25,22 @@ class FakeAdapter:
 
     def with_timestamps(self):
         adapter = FakeAdapter()
-        adapter.recognize = lambda waveforms, *, sample_rate: [iter(self.timed) for _ in waveforms]
+        adapter.recognize = lambda waveforms, *, sample_rate, batch_size: (
+            (index, segment) for index in range(len(waveforms)) for segment in self.timed
+        )
         return adapter
 
-    def recognize(self, waveforms, *, sample_rate):
+    def recognize(self, waveforms, *, sample_rate, batch_size):
         self.calls.append((waveforms, sample_rate))
-        return [
-            iter([SegmentResult(0.5, 1.25, f"Алло {len(w)}."), SegmentResult(2.0, 2.5, "")])
-            for w in waveforms
-        ]
+        self.batch_sizes.append(batch_size)
+        return (
+            (index, segment)
+            for index, w in enumerate(waveforms)
+            for segment in (
+                SegmentResult(0.5, 1.25, f"Алло {len(w)}."),
+                SegmentResult(2.0, 2.5, ""),
+            )
+        )
 
 
 @pytest.fixture
@@ -73,8 +83,26 @@ def test_defaults(fake):
     assert kwargs["sess_options"].log_severity_level == 3
     assert loads["vad"][0] == "silero"
     assert loads["vad"][1]["providers"] == kwargs["providers"]
+    assert kwargs["revision"] == recognizer.model_revision(DEFAULT_MODEL)
+    assert loads["vad"][1]["revision"] == recognizer.VAD_REVISION
     assert adapter.vad == "silero"
     assert adapter.vad_options == VadOptions().as_kwargs()
+
+
+@pytest.mark.parametrize("model", ["gigaam-v3-rnnt", "gigaam-v4-e2e-rnnt", "gigaam-v4-ctc"])
+def test_pinned_revision(fake, model):
+    _, loads = fake
+    Recognizer(model)
+    ((_, _, kwargs),) = loads["model"]
+    assert re.fullmatch("[0-9a-f]{40}", kwargs["revision"])
+
+
+@pytest.mark.parametrize("model", ["org/model", "istupakov/gigaam-v3-onnx", "gigaam-v2-ctc"])
+def test_latest_revision(fake, model):
+    _, loads = fake
+    Recognizer(model)
+    ((_, _, kwargs),) = loads["model"]
+    assert kwargs["revision"] is None
 
 
 def test_default_providers(fake):
@@ -200,6 +228,37 @@ def test_short_waveforms(fake):
     assert found == [[], [(0.5, 1.25, "Алло 400."), (2.0, 2.5, "")], []]
     ((passed, _),) = adapter.calls
     assert [len(w) for w in passed] == [400]
+
+
+@pytest.mark.parametrize(
+    ("quantization", "provider", "size"),
+    [
+        ("int8", "CPUExecutionProvider", 1),
+        ("int8", "CUDAExecutionProvider", 1),
+        (None, "CPUExecutionProvider", 1),
+        (None, "CUDAExecutionProvider", 4),
+        ("fp16", "CUDAExecutionProvider", 4),
+    ],
+)
+def test_batch_size(fake, quantization, provider, size):
+    adapter, _ = fake
+    asr = Recognizer(quantization=quantization, providers=[provider, "CPUExecutionProvider"])
+    asr.recognize([np.zeros(8000, dtype=np.float32)], 8000)
+    assert adapter.batch_sizes == [size]
+
+
+def test_interleaved_results(fake, monkeypatch):
+    adapter, _ = fake
+    pairs = [(1, "б"), (0, "а"), (1, "в")]
+    monkeypatch.setattr(
+        adapter,
+        "recognize",
+        lambda waveforms, **kwargs: ((i, SegmentResult(0.0, 1.0, t)) for i, t in pairs),
+    )
+    short = np.zeros(1, dtype=np.float32)
+    long = np.zeros(8000, dtype=np.float32)
+    found = Recognizer().recognize([short, long, long], 8000)
+    assert [[text for _, _, text in segments] for segments in found] == [[], ["а"], ["б", "в"]]
 
 
 def test_only_short_waveforms(fake):

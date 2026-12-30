@@ -5,7 +5,7 @@
 ## Зависимости
 
 *   `python` - от 3.11 до 3.14: для 3.15 у ONNX Runtime пока нет сборок
-*   [`onnx-asr`](https://github.com/istupakov/onnx-asr) - 0.12, с ONNX Runtime для CPU и загрузкой моделей с Hugging Face
+*   [`onnx-asr`](https://github.com/istupakov/onnx-asr) - 0.13, с ONNX Runtime для CPU и загрузкой моделей с Hugging Face
 *   `numpy`
 *   `soundfile`
 

@@ -5,7 +5,7 @@ The library and the `stt-ru` CLI can be installed with `pip` or from the project
 ## Dependencies
 
 *   `python` - 3.11 to 3.14: ONNX Runtime has no builds for 3.15 yet
-*   [`onnx-asr`](https://github.com/istupakov/onnx-asr) - 0.12, with ONNX Runtime for CPU and model downloads from Hugging Face
+*   [`onnx-asr`](https://github.com/istupakov/onnx-asr) - 0.13, with ONNX Runtime for CPU and model downloads from Hugging Face
 *   `numpy`
 *   `soundfile`
 

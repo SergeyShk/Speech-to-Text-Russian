@@ -5,7 +5,8 @@ from typing import cast
 
 import numpy as np
 import onnxruntime as rt
-from onnx_asr.loader import Manager, create_se_resolver, create_vad_resolver
+from onnx_asr.manager import Manager
+from onnx_asr.model_specs import create_se_resolver, create_vad_resolver
 from onnx_asr.utils import SampleRates
 
 from ..asr.recognizer import SAMPLE_RATES, default_providers, stdout_to_stderr
@@ -14,7 +15,9 @@ from ..exceptions import AudioError, ModelError, ParameterError, StoppedError
 from .clustering import DEFAULT_THRESHOLD, check_speakers, cluster
 
 EMBEDDING_MODEL = "Wespeaker/wespeaker-voxceleb-campplus-LM"
+EMBEDDING_REVISION = "c5e01c6fcffcce160861e7e79782828320192b5c"
 SEGMENTATION_MODEL = "onnx-community/pyannote-segmentation-3.0"
+SEGMENTATION_REVISION = "733a93b6473d019a773298e08cefa686894b1854"
 SAMPLE_RATE = 16000
 WINDOW = 10 * SAMPLE_RATE
 HOP = int(2.5 * SAMPLE_RATE)
@@ -89,11 +92,16 @@ class Diarizer:
         options = rt.SessionOptions()
         options.log_severity_level = 3
         try:
-            create_se_resolver(EMBEDDING_MODEL).resolve_model()
-            files = create_vad_resolver(SEGMENTATION_MODEL).resolve_model()
+            embedding = create_se_resolver(EMBEDDING_MODEL, revision=EMBEDDING_REVISION)
+            embedding.resolve_model()
+            files = create_vad_resolver(
+                SEGMENTATION_MODEL, revision=SEGMENTATION_REVISION
+            ).resolve_model()
             # ONNX Runtime печатает в stdout ошибку провайдера, а stdout - для результата
             with stdout_to_stderr():
-                self._embedder = Manager(options, chosen).create_se(EMBEDDING_MODEL)
+                self._embedder = Manager({"sess_options": options, "providers": chosen}).create_se(
+                    embedding
+                )
                 self._segmenter = rt.InferenceSession(
                     files["model"], sess_options=options, providers=chosen
                 )
