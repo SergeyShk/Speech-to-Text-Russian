@@ -59,6 +59,3 @@ On the first run the model (about 255 MB) is downloaded from Hugging Face. More 
 3.  [Silero VAD](models.md#vad) speech detection cuts the recording into speech segments of at most 20 s, and the model recognizes each segment.
 4.  With `--diarize`, a single-track recording is split into speaker turns and segments are labeled «Говорящий N».
 5.  The result is a list of segments with start, end, channel and text ordered by start time. Recordings longer than 10 minutes are recognized in windows of about 10 minutes cut at a pause, so recognition needs less memory.
-
-!!! note "Version 0.2"
-    The previous Kaldi version is no longer developed. Its code remains in the [repository history](https://github.com/SergeyShk/Speech-to-Text-Russian/tree/8db5f77d967216fe36194eca067f6b879301b765).

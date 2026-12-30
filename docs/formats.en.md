@@ -94,7 +94,7 @@ WEBVTT
 
 ## ASS { #ass }
 
-Subtitles in the format saved by [Aegisub](https://aegisub.org/): the speaker is in the Name field, the recording file in `Audio File`, times are accurate to hundredths of a second. The format is the same as the ASS files of version 0.2.
+Subtitles in the format saved by [Aegisub](https://aegisub.org/): the speaker is in the Name field, the recording file in `Audio File`, times are accurate to hundredths of a second.
 
 ``` text
 [Events]
@@ -105,7 +105,7 @@ Dialogue: 0,0:00:03.49,0:00:03.87,Default,Канал 0,0,0,0,,Угу.
 
 ## CSV { #csv }
 
-Columns `Audio File`, `Start`, `End`, `Name`, `Text`, times in milliseconds, comma separator. The file starts with a BOM, so Excel opens Cyrillic text without any setup; CSV printed to the console has no BOM, so for Excel save it with `--output-dir` or `--summary`. The columns are the same as in the CSV of version 0.2, so spreadsheets and reports built on it keep working.
+Columns `Audio File`, `Start`, `End`, `Name`, `Text`, times in milliseconds, comma separator. The file starts with a BOM, so Excel opens Cyrillic text without any setup; CSV printed to the console has no BOM, so for Excel save it with `--output-dir` or `--summary`.
 
 ``` text
 Audio File,Start,End,Name,Text

@@ -12,8 +12,6 @@ Any onnx-asr model can be chosen by name with `-m` or the `model` argument of `T
 | :---- | :------- |
 | `gigaam-v4-e2e-rnnt`, `gigaam-v4-e2e-ctc` | Russian and English; punctuation, capital letters and numbers as digits; CTC is usually faster than RNN-T |
 | `gigaam-v4-rnnt`, `gigaam-v4-ctc` | Russian and English; lowercase without punctuation, numbers as words |
-| `gigaam-v3-e2e-rnnt`, `gigaam-v3-e2e-ctc`, `gigaam-v3-rnnt`, `gigaam-v3-ctc` | The previous GigaAM version, Russian only |
-| `gigaam-v2-rnnt`, `gigaam-v2-ctc` | The second GigaAM version, without punctuation |
 | `t-tech/t-one` | T-Bank model for telephone speech |
 | `nemo-fastconformer-ru-rnnt`, `nemo-fastconformer-ru-ctc` | NVIDIA NeMo FastConformer for Russian with punctuation |
 | `alphacep/vosk-model-ru`, `alphacep/vosk-model-small-ru` | Vosk models; small is for low-end computers |
@@ -25,8 +23,6 @@ The full list and the model file formats are in the [onnx-asr documentation](htt
 ``` bash
 stt-ru evaluate eval.csv -m gigaam-v4-e2e-rnnt -m t-tech/t-one -m alphacep/vosk-model-ru
 ```
-
-Before version 0.5 the default model was `gigaam-v3-e2e-rnnt`. To keep the previous text, choose it with `-m`.
 
 ## Parameters { #options }
 

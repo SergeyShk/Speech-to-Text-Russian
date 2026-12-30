@@ -12,8 +12,6 @@
 | :----- | :---------- |
 | `gigaam-v4-e2e-rnnt`, `gigaam-v4-e2e-ctc` | Русский и английский; пунктуация, заглавные буквы и числа цифрами; CTC обычно быстрее RNN-T |
 | `gigaam-v4-rnnt`, `gigaam-v4-ctc` | Русский и английский; строчные буквы без пунктуации, числа словами |
-| `gigaam-v3-e2e-rnnt`, `gigaam-v3-e2e-ctc`, `gigaam-v3-rnnt`, `gigaam-v3-ctc` | Предыдущая версия GigaAM, только русский |
-| `gigaam-v2-rnnt`, `gigaam-v2-ctc` | GigaAM второй версии, без пунктуации |
 | `t-tech/t-one` | Модель Т-Банка для телефонной речи |
 | `nemo-fastconformer-ru-rnnt`, `nemo-fastconformer-ru-ctc` | NVIDIA NeMo FastConformer для русского с пунктуацией |
 | `alphacep/vosk-model-ru`, `alphacep/vosk-model-small-ru` | Модели Vosk; small - для слабых компьютеров |
@@ -25,8 +23,6 @@
 ``` bash
 stt-ru evaluate eval.csv -m gigaam-v4-e2e-rnnt -m t-tech/t-one -m alphacep/vosk-model-ru
 ```
-
-До версии 0.5 моделью по умолчанию была `gigaam-v3-e2e-rnnt`. Чтобы получать прежний текст, укажите ее параметром `-m`.
 
 ## Параметры { #options }
 
