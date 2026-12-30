@@ -15,8 +15,8 @@ stt-ru evaluate eval.csv -m gigaam-v4-e2e-rnnt -m gigaam-v4-e2e-ctc -o report.js
 
 ``` text
 Модель              WER, %  CER, %  Скорость  Записей  Ошибок
-gigaam-v4-e2e-rnnt     2.8     0.9     34.9x        2       0
-gigaam-v4-e2e-ctc      5.6     1.3     49.5x        2       0
+gigaam-v4-e2e-rnnt     2.8     0.9     36.3x        2       0
+gigaam-v4-e2e-ctc      2.8     0.9     39.9x        2       0
 ```
 
 *   **WER and CER** are the shares of word and character substitutions, deletions and insertions (Levenshtein distance) over all recordings together: the sum of errors divided by the sum of words or characters of the references. Spaces count in CER.
@@ -84,7 +84,7 @@ The exit code is 1 if a model failed to load, a recording failed or the report w
 (0.028, 0.009)
 >>> print(format_table([report]))
 Модель              WER, %  CER, %  Скорость  Записей  Ошибок
-gigaam-v4-e2e-rnnt     2.8     0.9     34.9x        2       0
+gigaam-v4-e2e-rnnt     2.8     0.9     36.3x        2       0
 ```
 
 `load_manifest` returns a list of `Sample(audio, text, channel)`, and `evaluate` returns a `ModelReport` with the `FileResult` of each recording and the overall `wer`, `cer` and `speed`. `normalize(text)` is the normalization applied before counting.

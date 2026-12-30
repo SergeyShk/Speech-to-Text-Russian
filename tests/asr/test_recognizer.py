@@ -97,7 +97,7 @@ def test_defaults(fake):
     assert adapter.vad_options == VadOptions().as_kwargs()
 
 
-@pytest.mark.parametrize("model", ["gigaam-v3-rnnt", "gigaam-v4-e2e-rnnt", "gigaam-v4-ctc"])
+@pytest.mark.parametrize("model", ["gigaam-v4-e2e-rnnt", "gigaam-v4-ctc"])
 def test_pinned_revision(fake, model):
     _, loads = fake
     Recognizer(model)
@@ -105,7 +105,7 @@ def test_pinned_revision(fake, model):
     assert re.fullmatch("[0-9a-f]{40}", kwargs["revision"])
 
 
-@pytest.mark.parametrize("model", ["org/model", "istupakov/gigaam-v3-onnx", "gigaam-v2-ctc"])
+@pytest.mark.parametrize("model", ["org/model", "istupakov/gigaam-v4-onnx", "gigaam-v2-ctc"])
 def test_latest_revision(fake, model):
     _, loads = fake
     Recognizer(model)
@@ -118,7 +118,7 @@ def test_latest_revision(fake, model):
     [
         ("gigaam-v4-e2e-rnnt", True),
         ("gigaam-v4-ctc", True),
-        ("gigaam-v3-e2e-rnnt", False),
+        ("gigaam-v2-ctc", False),
         ("t-tech/t-one", False),
     ],
 )

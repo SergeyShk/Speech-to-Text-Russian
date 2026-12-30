@@ -54,7 +54,7 @@ stt-ru evaluate eval.csv -m gigaam-v4-e2e-rnnt -m t-tech/t-one -m alphacep/vosk-
 stt-ru transcribe call.wav -m gigaam-v4-e2e-rnnt --model-dir /models/gigaam-v4-e2e-rnnt
 ```
 
-У моделей GigaAM v3 и v4, Silero VAD и моделей разделения говорящих закреплена ревизия файлов на Hugging Face: обновление файлов там не меняет результат установленной версии stt-ru. Остальные модели скачиваются в последней ревизии.
+У моделей GigaAM v4, Silero VAD и моделей разделения говорящих закреплена ревизия файлов на Hugging Face: обновление файлов там не меняет результат установленной версии stt-ru. Остальные модели скачиваются в последней ревизии.
 
 ## Разделение говорящих { #diarization }
 

@@ -15,8 +15,8 @@ stt-ru evaluate eval.csv -m gigaam-v4-e2e-rnnt -m gigaam-v4-e2e-ctc -o report.js
 
 ``` text
 Модель              WER, %  CER, %  Скорость  Записей  Ошибок
-gigaam-v4-e2e-rnnt     2.8     0.9     34.9x        2       0
-gigaam-v4-e2e-ctc      5.6     1.3     49.5x        2       0
+gigaam-v4-e2e-rnnt     2.8     0.9     36.3x        2       0
+gigaam-v4-e2e-ctc      2.8     0.9     39.9x        2       0
 ```
 
 *   **WER и CER** - доли замен, пропусков и вставок слов и символов (расстояние Левенштейна) по всем записям вместе: сумма ошибок, деленная на сумму слов или символов эталонов. Пробелы входят в CER.
@@ -84,7 +84,7 @@ lectures/intro.mp3,"Сегодня мы поговорим о распознав
 (0.028, 0.009)
 >>> print(format_table([report]))
 Модель              WER, %  CER, %  Скорость  Записей  Ошибок
-gigaam-v4-e2e-rnnt     2.8     0.9     34.9x        2       0
+gigaam-v4-e2e-rnnt     2.8     0.9     36.3x        2       0
 ```
 
 `load_manifest` возвращает список `Sample(audio, text, channel)`, `evaluate` - `ModelReport` с результатами записей `FileResult` и сводными `wer`, `cer` и `speed`. `normalize(text)` - нормализация перед подсчетом.

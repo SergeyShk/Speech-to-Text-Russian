@@ -54,7 +54,7 @@ int8 weights are about four times smaller than the original ones and usually fas
 stt-ru transcribe call.wav -m gigaam-v4-e2e-rnnt --model-dir /models/gigaam-v4-e2e-rnnt
 ```
 
-The GigaAM v3 and v4, Silero VAD and speaker separation models are pinned to a revision of their files on Hugging Face: updates there do not change the results of an installed stt-ru version. Other models are downloaded at their latest revision.
+The GigaAM v4, Silero VAD and speaker separation models are pinned to a revision of their files on Hugging Face: updates there do not change the results of an installed stt-ru version. Other models are downloaded at their latest revision.
 
 ## Speaker separation { #diarization }
 

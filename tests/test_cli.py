@@ -590,9 +590,9 @@ class TestEvaluate:
         assert cli._known_model("gigaam-v4-e2e-rnnt")
         assert cli._known_model("nemo-conformer-ctc")
         assert cli._known_model("org/any")
-        assert not cli._known_model("gigaam-v3-e2e-rnn")
+        assert not cli._known_model("gigaam-v4-e2e-rnn")
         monkeypatch.setitem(sys.modules, "onnx_asr.model_specs", None)
-        assert cli._known_model("gigaam-v3-e2e-rnn")
+        assert cli._known_model("gigaam-v4-e2e-rnn")
 
     def test_unknown_model_checked_first(self, fake, manifest, capsys):
         args = [
@@ -602,10 +602,10 @@ class TestEvaluate:
             "-m",
             "gigaam-v4-e2e-rnnt",
             "-m",
-            "gigaam-v3-e2e-rnn",
+            "gigaam-v4-e2e-rnn",
         ]
         assert run(args) == 2
-        assert "неизвестные модели onnx-asr: gigaam-v3-e2e-rnn" in capsys.readouterr().err
+        assert "неизвестные модели onnx-asr: gigaam-v4-e2e-rnn" in capsys.readouterr().err
         assert fake == []
 
     def test_directory(self, fake, files, capsys):
