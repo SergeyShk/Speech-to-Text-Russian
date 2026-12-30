@@ -99,7 +99,7 @@ class TestPrint:
         main(["transcribe", str(files / "a.wav")])
         captured = capsys.readouterr()
         assert captured.out == "Канал 0: Текст a.\nКанал 1: Ответ.\n"
-        assert "Загрузка модели gigaam-v3-e2e-rnnt..." in captured.err
+        assert "Загрузка модели gigaam-v4-e2e-rnnt..." in captured.err
         assert "Готово" not in captured.err
 
     def test_quiet(self, fake, files, capsys):
@@ -260,7 +260,7 @@ class TestModelOptions:
     def test_defaults(self, fake, files):
         main(["transcribe", str(files / "a.wav"), "-q"])
         (transcriber,) = fake
-        assert transcriber.model == "gigaam-v3-e2e-rnnt"
+        assert transcriber.model == "gigaam-v4-e2e-rnnt"
         assert transcriber.kwargs == {
             "quantization": "int8",
             "model_dir": None,
@@ -492,11 +492,11 @@ class TestEvaluate:
             "Ошибок",
         ]
         model, wer, cer, speed, count, failed = row.split()
-        assert (model, wer, cer, count, failed) == ("gigaam-v3-e2e-rnnt", "20.0", "23.8", "2", "0")
+        assert (model, wer, cer, count, failed) == ("gigaam-v4-e2e-rnnt", "20.0", "23.8", "2", "0")
         assert speed.endswith("x")
         assert "Записей в разметке: 2" in captured.err
-        assert "Загрузка модели gigaam-v3-e2e-rnnt..." in captured.err
-        assert f"[gigaam-v3-e2e-rnnt 2/2] {manifest.parent / 'b.wav'}: WER 33.3 %" in captured.err
+        assert "Загрузка модели gigaam-v4-e2e-rnnt..." in captured.err
+        assert f"[gigaam-v4-e2e-rnnt 2/2] {manifest.parent / 'b.wav'}: WER 33.3 %" in captured.err
 
     def test_several_models(self, fake, manifest, capsys):
         main(["evaluate", str(manifest), "-q", "-m", "org/a", "--model", "org/b", "-m", "org/a"])
@@ -527,7 +527,7 @@ class TestEvaluate:
         document = json.loads(output.read_text(encoding="utf-8"))
         assert document["manifest"] == str(manifest)
         (model,) = document["models"]
-        assert (model["model"], model["wer"], model["files"]) == ("gigaam-v3-e2e-rnnt", 0.2, 2)
+        assert (model["model"], model["wer"], model["files"]) == ("gigaam-v4-e2e-rnnt", 0.2, 2)
         assert [result["hypothesis"] for result in model["results"]] == [
             "Текст a.",
             "Текст b. Ответ.",
@@ -543,7 +543,7 @@ class TestEvaluate:
         assert run(["evaluate", str(manifest), "-o", str(output), "-q"]) == 1
         captured = capsys.readouterr()
         assert f"stt-ru: ошибка: отчет не сохранен в {output}: диск заполнен" in captured.err
-        assert "gigaam-v3-e2e-rnnt" in captured.out
+        assert "gigaam-v4-e2e-rnnt" in captured.out
 
     def test_report_path_checked_first(self, fake, manifest, tmp_path, capsys):
         output = tmp_path / "eval.json"
@@ -587,7 +587,7 @@ class TestEvaluate:
         assert capsys.readouterr().out == ""
 
     def test_known_models(self, monkeypatch):
-        assert cli._known_model("gigaam-v3-e2e-rnnt")
+        assert cli._known_model("gigaam-v4-e2e-rnnt")
         assert cli._known_model("nemo-conformer-ctc")
         assert cli._known_model("org/any")
         assert not cli._known_model("gigaam-v3-e2e-rnn")
@@ -600,7 +600,7 @@ class TestEvaluate:
             str(manifest),
             "-q",
             "-m",
-            "gigaam-v3-e2e-rnnt",
+            "gigaam-v4-e2e-rnnt",
             "-m",
             "gigaam-v3-e2e-rnn",
         ]
@@ -649,7 +649,7 @@ class TestEvaluate:
             patch.setattr(FakeTranscriber, "transcribe", transcribe)
             main(["evaluate", str(files / "eval.jsonl"), "-q"])
         assert (
-            "gigaam-v3-e2e-rnnt: в 1 записях цифры есть только в эталоне или только в распознанном "
+            "gigaam-v4-e2e-rnnt: в 1 записях цифры есть только в эталоне или только в распознанном "
             "тексте - если числа записаны по-разному (цифрами и словами), WER завышен"
             in capsys.readouterr().err
         )
@@ -733,7 +733,7 @@ class TestServe:
             "speakers": None,
         }
         err = capsys.readouterr().err
-        assert "Загрузка модели gigaam-v3-e2e-rnnt..." in err
+        assert "Загрузка модели gigaam-v4-e2e-rnnt..." in err
         assert (
             "Веб-интерфейс: http://127.0.0.1:8000, описание API: http://127.0.0.1:8000/docs" in err
         )

@@ -87,7 +87,7 @@ stt-ru transcribe /archive/wav -r -o /archive/out -f csv,ass --summary /archive/
 Progress goes to stderr and the console result to stdout (the messages are in Russian):
 
 ``` text
-Загрузка модели gigaam-v3-e2e-rnnt...
+Загрузка модели gigaam-v4-e2e-rnnt...
 [1/2] calls/a.wav: фрагментов 5, 15.8 с записи за 0.3 с
 [2/2] calls/b.wav: ошибка - ffmpeg не прочитал файл calls/b.wav: Error opening input: Invalid data found when processing input
 Готово: распознано 1 из 2, пропущено 0, с ошибкой 1

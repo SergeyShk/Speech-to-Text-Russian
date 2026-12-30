@@ -6,12 +6,19 @@ from onnx_asr.adapters import SegmentResult, TimestampedSegmentResult
 from onnx_asr.utils import ModelFileNotFoundError, ModelNotSupportedError
 
 from stt_ru.asr import DEFAULT_MODEL, DEFAULT_QUANTIZATION, SAMPLE_RATES, Recognizer, recognizer
+from stt_ru.asr.padding import PaddedAsr
 from stt_ru.exceptions import AudioError, ModelError
 from stt_ru.vad import VadOptions
 
 
+class FakeModel:
+    def _get_sample_rate(self):
+        return 16_000
+
+
 class FakeAdapter:
     def __init__(self):
+        self.asr = FakeModel()
         self.vad = None
         self.vad_options = None
         self.calls = []
@@ -77,7 +84,7 @@ def test_defaults(fake):
     adapter, loads = fake
     asr = Recognizer()
     ((model, path, kwargs),) = loads["model"]
-    assert (asr.model, model, path) == (DEFAULT_MODEL, "gigaam-v3-e2e-rnnt", None)
+    assert (asr.model, model, path) == (DEFAULT_MODEL, "gigaam-v4-e2e-rnnt", None)
     assert asr.quantization == kwargs["quantization"] == DEFAULT_QUANTIZATION == "int8"
     assert kwargs["providers"] == ["CUDAExecutionProvider", "CPUExecutionProvider"]
     assert kwargs["sess_options"].log_severity_level == 3
@@ -103,6 +110,22 @@ def test_latest_revision(fake, model):
     Recognizer(model)
     ((_, _, kwargs),) = loads["model"]
     assert kwargs["revision"] is None
+
+
+@pytest.mark.parametrize(
+    ("model", "padded"),
+    [
+        ("gigaam-v4-e2e-rnnt", True),
+        ("gigaam-v4-ctc", True),
+        ("gigaam-v3-e2e-rnnt", False),
+        ("t-tech/t-one", False),
+    ],
+)
+def test_short_fragments_padded(fake, model, padded):
+    """Короткие фрагменты дополняются тишиной только для GigaAM v4"""
+    adapter, _ = fake
+    Recognizer(model)
+    assert isinstance(adapter.asr, PaddedAsr) is padded
 
 
 def test_default_providers(fake):
@@ -302,7 +325,7 @@ def test_load_errors(monkeypatch, error):
         raise error
 
     monkeypatch.setattr(recognizer.onnx_asr, "load_model", load_model)
-    with pytest.raises(ModelError, match=f"модель gigaam-v3-e2e-rnnt: {error}") as raised:
+    with pytest.raises(ModelError, match=f"модель gigaam-v4-e2e-rnnt: {error}") as raised:
         Recognizer(quantization=None)
     assert raised.value.__cause__ is error
 

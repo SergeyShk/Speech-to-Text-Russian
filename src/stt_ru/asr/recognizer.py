@@ -16,8 +16,9 @@ from onnx_asr.utils import ModelFileNotFoundError, SampleRates
 from ..audio.loader import Samples
 from ..exceptions import AudioError, ModelError
 from ..vad import VadOptions
+from .padding import PaddedAsr
 
-DEFAULT_MODEL = "gigaam-v3-e2e-rnnt"
+DEFAULT_MODEL = "gigaam-v4-e2e-rnnt"
 DEFAULT_QUANTIZATION = "int8"
 SAMPLE_RATES: tuple[int, ...] = get_args(SampleRates)
 # Silero VAD нужно 36 мс; более короткие записи распознаются как пустые
@@ -39,6 +40,8 @@ MODEL_REVISIONS = {
 }
 VAD_REVISION = "4eb445749f1adca3812a6a971e870c7d344d733d"
 GPU_BATCH_SIZE = 4
+# GigaAM v4 принимает «угу» короче полусекунды за английское «mm-hmm»
+V4_MIN_DURATION = 0.8
 
 Found = list[tuple[float, float, str]]
 Word = tuple[float, float, str]
@@ -99,7 +102,7 @@ class Recognizer:
     Распознавание речи моделью onnx-asr с поиском речи Silero VAD
 
     Описание:
-        Модель задается именем onnx-asr: gigaam-v3-e2e-rnnt (по умолчанию), gigaam-v3-rnnt,
+        Модель задается именем onnx-asr: gigaam-v4-e2e-rnnt (по умолчанию), gigaam-v3-e2e-rnnt,
         t-tech/t-one, alphacep/vosk-model-ru, onnx-community/whisper-large-v3-turbo и другие.
         При первом использовании модель скачивается с Hugging Face в его кэш, дальше
         загружается из кэша. Ревизия файлов GigaAM и Silero VAD закреплена (см. model_revision).
@@ -142,6 +145,8 @@ class Recognizer:
         # а stdout - для результата распознавания
         with stdout_to_stderr():
             asr, silero = self._load_all(quantization)
+        if model.startswith("gigaam-v4-"):
+            asr.asr = PaddedAsr(asr.asr, V4_MIN_DURATION)
         self._asr = asr.with_vad(silero, **(vad or VadOptions()).as_kwargs())
         # Диапазон int8 считается по всей пачке: рядом с длинным фрагментом короткий
         # распознается пустым. На CPU пачка к тому же медленнее

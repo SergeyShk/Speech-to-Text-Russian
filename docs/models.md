@@ -2,7 +2,7 @@
 
 ## Модель по умолчанию
 
-Речь распознает [GigaAM-v3](https://github.com/salute-developers/GigaAM) E2E RNN-T (`gigaam-v3-e2e-rnnt`) - открытая модель распознавания русской речи от SberDevices под лицензией MIT. Она сразу пишет текст с пунктуацией, заглавными буквами и числами цифрами. Модель работает через [onnx-asr](https://github.com/istupakov/onnx-asr) и ONNX Runtime, без PyTorch, по умолчанию - с весами int8.
+Речь распознает [GigaAM-v4](https://github.com/salute-developers/GigaAM) E2E RNN-T (`gigaam-v4-e2e-rnnt`) - открытая модель распознавания русской и английской речи от SberDevices под лицензией MIT. Русский и английский могут встречаться в одной записи. Она сразу пишет текст с пунктуацией, заглавными буквами и числами цифрами. Модель работает через [onnx-asr](https://github.com/istupakov/onnx-asr) и ONNX Runtime, без PyTorch, по умолчанию - с весами int8.
 
 ## Другие модели
 
@@ -10,9 +10,10 @@
 
 | Модель | Особенности |
 | :----- | :---------- |
-| `gigaam-v3-e2e-rnnt`, `gigaam-v3-e2e-ctc` | Пунктуация, заглавные буквы и числа цифрами; CTC обычно быстрее RNN-T |
-| `gigaam-v3-rnnt`, `gigaam-v3-ctc` | Строчные буквы без пунктуации, числа словами |
-| `gigaam-v2-rnnt`, `gigaam-v2-ctc` | Предыдущая версия GigaAM |
+| `gigaam-v4-e2e-rnnt`, `gigaam-v4-e2e-ctc` | Русский и английский; пунктуация, заглавные буквы и числа цифрами; CTC обычно быстрее RNN-T |
+| `gigaam-v4-rnnt`, `gigaam-v4-ctc` | Русский и английский; строчные буквы без пунктуации, числа словами |
+| `gigaam-v3-e2e-rnnt`, `gigaam-v3-e2e-ctc`, `gigaam-v3-rnnt`, `gigaam-v3-ctc` | Предыдущая версия GigaAM, только русский |
+| `gigaam-v2-rnnt`, `gigaam-v2-ctc` | GigaAM второй версии, без пунктуации |
 | `t-tech/t-one` | Модель Т-Банка для телефонной речи |
 | `nemo-fastconformer-ru-rnnt`, `nemo-fastconformer-ru-ctc` | NVIDIA NeMo FastConformer для русского с пунктуацией |
 | `alphacep/vosk-model-ru`, `alphacep/vosk-model-small-ru` | Модели Vosk; small - для слабых компьютеров |
@@ -22,8 +23,10 @@
 Полный список и форматы файлов моделей - в [документации onnx-asr](https://github.com/istupakov/onnx-asr). Какая модель лучше для ваших записей, покажет [оценка качества](evaluation.md) на своей разметке:
 
 ``` bash
-stt-ru evaluate eval.csv -m gigaam-v3-e2e-rnnt -m t-tech/t-one -m alphacep/vosk-model-ru
+stt-ru evaluate eval.csv -m gigaam-v4-e2e-rnnt -m t-tech/t-one -m alphacep/vosk-model-ru
 ```
+
+До версии 0.5 моделью по умолчанию была `gigaam-v3-e2e-rnnt`. Чтобы получать прежний текст, укажите ее параметром `-m`.
 
 ## Параметры { #options }
 
@@ -31,7 +34,7 @@ stt-ru evaluate eval.csv -m gigaam-v3-e2e-rnnt -m t-tech/t-one -m alphacep/vosk-
 
 | Параметр | По умолчанию | Описание |
 | :------- | :----------- | :------- |
-| `-m`, `--model` | `gigaam-v3-e2e-rnnt` | Модель onnx-asr; у `evaluate` можно повторить |
+| `-m`, `--model` | `gigaam-v4-e2e-rnnt` | Модель onnx-asr; у `evaluate` можно повторить |
 | `--quantization` | `int8` | Квантизация весов: `int8` или `none` - исходные веса |
 | `--model-dir` | - | Каталог с файлами модели; у `evaluate` - только для одной модели |
 | `--device` | `auto` | Устройство: `auto`, `cpu`, `cuda`, `coreml`, `directml` (см. [Установка](installation.md#devices)) |
@@ -48,7 +51,7 @@ stt-ru evaluate eval.csv -m gigaam-v3-e2e-rnnt -m t-tech/t-one -m alphacep/vosk-
 `--model-dir` (аргумент `model_dir`) берет файлы модели распознавания из каталога: например, модель, скачанную вручную. Если каталога нет, модель скачивается в него. Silero VAD при этом берется из кэша Hugging Face, поэтому на компьютере без интернета проще скопировать кэш целиком и указать его в `HF_HOME` (см. [Установка](installation.md#models)).
 
 ``` bash
-stt-ru transcribe call.wav -m gigaam-v3-e2e-rnnt --model-dir /models/gigaam-v3-e2e-rnnt
+stt-ru transcribe call.wav -m gigaam-v4-e2e-rnnt --model-dir /models/gigaam-v4-e2e-rnnt
 ```
 
 У моделей GigaAM v3 и v4, Silero VAD и моделей разделения говорящих закреплена ревизия файлов на Hugging Face: обновление файлов там не меняет результат установленной версии stt-ru. Остальные модели скачиваются в последней ревизии.

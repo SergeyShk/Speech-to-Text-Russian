@@ -119,7 +119,7 @@ def test_channels(fake):
         Segment(1.0, 2.0, "Второй.", 0),
     )
     assert (transcript.channels, transcript.duration) == (2, 1.0)
-    assert (transcript.model, transcript.source) == ("gigaam-v3-e2e-rnnt", "call.wav")
+    assert (transcript.model, transcript.source) == ("gigaam-v4-e2e-rnnt", "call.wav")
     assert transcript.channel_map == (0, 1)
 
 
@@ -739,7 +739,7 @@ def test_real_diarization():
 def test_real_model():
     transcript = Transcriber().transcribe(CALL)
     assert transcript.channels == 2
-    assert transcript.model == "gigaam-v3-e2e-rnnt"
+    assert transcript.model == "gigaam-v4-e2e-rnnt"
     operator = " ".join(s.text for s in transcript.segments if s.channel == 1).lower()
     client = " ".join(s.text for s in transcript.segments if s.channel == 0).lower()
     assert "благодарю вас за ожидание" in operator

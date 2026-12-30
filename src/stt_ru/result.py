@@ -62,7 +62,7 @@ class Transcript:
     Пример использования:
         >>> from stt_ru import Segment, Transcript
         >>> segments = (Segment(0.5, 1.2, "Алло.", 0), Segment(1.0, 3.0, "Здравствуйте!", 1))
-        >>> Transcript(segments, duration=3.0, channels=2, model="gigaam-v3-e2e-rnnt").text
+        >>> Transcript(segments, duration=3.0, channels=2, model="gigaam-v4-e2e-rnnt").text
         'Алло. Здравствуйте!'
     """
 

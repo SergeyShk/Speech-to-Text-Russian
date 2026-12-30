@@ -9,7 +9,7 @@
 
 | Параметр | Тип | По умолчанию | Описание |
 | :------- | :-- | :----------- | :------- |
-| `model` | str | `"gigaam-v3-e2e-rnnt"` | Имя [модели](models.md) onnx-asr |
+| `model` | str | `"gigaam-v4-e2e-rnnt"` | Имя [модели](models.md) onnx-asr |
 | `quantization` | str | `"int8"` | Квантизация весов; `None` - исходные веса |
 | `model_dir` | str | `None` | Каталог с файлами модели; `None` - кэш Hugging Face |
 | `providers` | list[str] | `None` | Провайдеры ONNX Runtime по приоритету; `None` - доступные, кроме CoreML и TensorRT |
@@ -34,7 +34,7 @@
 >>> result.duration, result.channels, len(result.segments)
 (15.751, 2, 5)
 >>> result.segments[0]
-Segment(start=0.994, end=9.054, text='Наталья, благодарю вас за ожидание. По данному вопросу я сейчас ваш звонок переведу на специалиста профильного подразделения. Оставайтесь, пожалуйста, на линии.', channel=1, speaker_id=None)
+Segment(start=0.962, end=9.47, text='Наталья, благодарю вас за ожидание. По данному вопросу я сейчас ваш звонок переведу на специалистов профильного подразделения. Оставайтесь, пожалуйста, на линии.', channel=1, speaker_id=None)
 ```
 
 ## Результат { #transcript }
@@ -98,8 +98,8 @@ Segment(start=0.994, end=9.054, text='Наталья, благодарю вас 
 >>> from stt_ru.export import render
 >>> print("\n".join(render(result, "srt").splitlines()[4:7]))
 2
-00:00:03,490 --> 00:00:03,934
-Канал 0: Угу
+00:00:03,490 --> 00:00:03,870
+Канал 0: Угу.
 ```
 
 ## Аудио { #audio }

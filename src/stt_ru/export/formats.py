@@ -59,7 +59,7 @@ def to_txt(transcript: Transcript) -> str:
         >>> from stt_ru import Segment, Transcript
         >>> from stt_ru.export import to_txt
         >>> segments = (Segment(0.5, 1.2, "Алло.", 0), Segment(1.0, 3.0, "Здравствуйте!", 1))
-        >>> print(to_txt(Transcript(segments, 3.0, 2, "gigaam-v3-e2e-rnnt")))
+        >>> print(to_txt(Transcript(segments, 3.0, 2, "gigaam-v4-e2e-rnnt")))
         Канал 0: Алло.
         Канал 1: Здравствуйте!
         <BLANKLINE>
