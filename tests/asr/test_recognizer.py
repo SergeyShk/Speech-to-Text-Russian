@@ -123,7 +123,7 @@ def test_latest_revision(fake, model):
     ],
 )
 def test_short_fragments_padded(fake, model, padded):
-    """Короткие фрагменты дополняются тишиной только для GigaAM v4"""
+    """Короткие фрагменты дополняются тишиной только для моделей gigaam-v4-*"""
     adapter, _ = fake
     Recognizer(model)
     assert isinstance(adapter.asr, PaddedAsr) is padded
