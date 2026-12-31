@@ -1,7 +1,10 @@
+import re
+
 import numpy as np
 import pytest
+from huggingface_hub.errors import LocalEntryNotFoundError
+from onnx_asr.adapters import SegmentResult, TimestampedSegmentResult
 from onnx_asr.utils import ModelFileNotFoundError, ModelNotSupportedError
-from onnx_asr.vad import SegmentResult, TimestampedSegmentResult
 
 from stt_ru.asr import DEFAULT_MODEL, DEFAULT_QUANTIZATION, SAMPLE_RATES, Recognizer, recognizer
 from stt_ru.exceptions import AudioError, ModelError
@@ -13,6 +16,7 @@ class FakeAdapter:
         self.vad = None
         self.vad_options = None
         self.calls = []
+        self.batch_sizes = []
         self.timed = []
 
     def with_vad(self, vad, **options):
@@ -22,15 +26,22 @@ class FakeAdapter:
 
     def with_timestamps(self):
         adapter = FakeAdapter()
-        adapter.recognize = lambda waveforms, *, sample_rate: [iter(self.timed) for _ in waveforms]
+        adapter.recognize = lambda waveforms, *, sample_rate, batch_size: (
+            (index, segment) for index in range(len(waveforms)) for segment in self.timed
+        )
         return adapter
 
-    def recognize(self, waveforms, *, sample_rate):
+    def recognize(self, waveforms, *, sample_rate, batch_size):
         self.calls.append((waveforms, sample_rate))
-        return [
-            iter([SegmentResult(0.5, 1.25, f"Алло {len(w)}."), SegmentResult(2.0, 2.5, "")])
-            for w in waveforms
-        ]
+        self.batch_sizes.append(batch_size)
+        return (
+            (index, segment)
+            for index, w in enumerate(waveforms)
+            for segment in (
+                SegmentResult(0.5, 1.25, f"Алло {len(w)}."),
+                SegmentResult(2.0, 2.5, ""),
+            )
+        )
 
 
 @pytest.fixture
@@ -73,8 +84,26 @@ def test_defaults(fake):
     assert kwargs["sess_options"].log_severity_level == 3
     assert loads["vad"][0] == "silero"
     assert loads["vad"][1]["providers"] == kwargs["providers"]
+    assert kwargs["revision"] == recognizer.model_revision(DEFAULT_MODEL)
+    assert loads["vad"][1]["revision"] == recognizer.VAD_REVISION
     assert adapter.vad == "silero"
     assert adapter.vad_options == VadOptions().as_kwargs()
+
+
+@pytest.mark.parametrize("model", ["gigaam-v3-rnnt", "gigaam-v4-e2e-rnnt", "gigaam-v4-ctc"])
+def test_pinned_revision(fake, model):
+    _, loads = fake
+    Recognizer(model)
+    ((_, _, kwargs),) = loads["model"]
+    assert re.fullmatch("[0-9a-f]{40}", kwargs["revision"])
+
+
+@pytest.mark.parametrize("model", ["org/model", "istupakov/gigaam-v3-onnx", "gigaam-v2-ctc"])
+def test_latest_revision(fake, model):
+    _, loads = fake
+    Recognizer(model)
+    ((_, _, kwargs),) = loads["model"]
+    assert kwargs["revision"] is None
 
 
 def test_default_providers(fake):
@@ -126,6 +155,29 @@ def test_quantization_fallback(fake, monkeypatch):
         asr = Recognizer("org/model")
     assert asr.quantization is None
     assert [kwargs["quantization"] for _, _, kwargs in loads["model"]] == [None]
+
+
+def unavailable():
+    error = ModelFileNotFoundError("<missing files in local snapshot>", "org/model")
+    error.__cause__ = LocalEntryNotFoundError("сеть недоступна")
+    return error
+
+
+def test_no_fallback_without_network(fake, monkeypatch, recwarn):
+    """Сбой сети не принимается за отсутствие весов int8"""
+    quantizations = []
+
+    def load_model(model, path=None, **kwargs):
+        quantizations.append(kwargs["quantization"])
+        raise unavailable()
+
+    monkeypatch.setattr(recognizer.onnx_asr, "load_model", load_model)
+    with pytest.raises(
+        ModelError, match=r"модель org/model с квантизацией int8: сеть недоступна$"
+    ):
+        Recognizer("org/model")
+    assert quantizations == ["int8"]
+    assert not recwarn.list
 
 
 def test_model_without_int8_not_searched(fake):
@@ -202,6 +254,37 @@ def test_short_waveforms(fake):
     assert [len(w) for w in passed] == [400]
 
 
+@pytest.mark.parametrize(
+    ("quantization", "provider", "size"),
+    [
+        ("int8", "CPUExecutionProvider", 1),
+        ("int8", "CUDAExecutionProvider", 1),
+        (None, "CPUExecutionProvider", 1),
+        (None, "CUDAExecutionProvider", 4),
+        ("fp16", "CUDAExecutionProvider", 4),
+    ],
+)
+def test_batch_size(fake, quantization, provider, size):
+    adapter, _ = fake
+    asr = Recognizer(quantization=quantization, providers=[provider, "CPUExecutionProvider"])
+    asr.recognize([np.zeros(8000, dtype=np.float32)], 8000)
+    assert adapter.batch_sizes == [size]
+
+
+def test_interleaved_results(fake, monkeypatch):
+    adapter, _ = fake
+    pairs = [(1, "б"), (0, "а"), (1, "в")]
+    monkeypatch.setattr(
+        adapter,
+        "recognize",
+        lambda waveforms, **kwargs: ((i, SegmentResult(0.0, 1.0, t)) for i, t in pairs),
+    )
+    short = np.zeros(1, dtype=np.float32)
+    long = np.zeros(8000, dtype=np.float32)
+    found = Recognizer().recognize([short, long, long], 8000)
+    assert [[text for _, _, text in segments] for segments in found] == [[], ["а"], ["б", "в"]]
+
+
 def test_only_short_waveforms(fake):
     adapter, _ = fake
     assert Recognizer().recognize([np.zeros(1, dtype=np.float32)], 16000) == [[]]
@@ -253,7 +336,16 @@ def test_vad_load_error(fake, monkeypatch):
         raise OSError("нет сети")
 
     monkeypatch.setattr(recognizer.onnx_asr, "load_vad", load_vad)
-    with pytest.raises(ModelError, match="нет сети"):
+    with pytest.raises(ModelError, match=r"Не удалось загрузить Silero VAD: нет сети$"):
+        Recognizer()
+
+
+def test_vad_not_in_cache(fake, monkeypatch):
+    def load_vad(model="silero", **kwargs):
+        raise unavailable()
+
+    monkeypatch.setattr(recognizer.onnx_asr, "load_vad", load_vad)
+    with pytest.raises(ModelError, match=r"Не удалось загрузить Silero VAD: сеть недоступна$"):
         Recognizer()
 
 

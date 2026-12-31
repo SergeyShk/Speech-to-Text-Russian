@@ -745,6 +745,7 @@ def test_real_model():
     assert "благодарю вас за ожидание" in operator
     assert "до свидания" in operator
     assert "," in operator
+    assert client.count("угу") == 2
     assert "до свидания" in client
     starts = [s.start for s in transcript.segments]
     assert starts == sorted(starts)

@@ -686,7 +686,7 @@ def _known_model(model: str) -> bool:
     if "/" in model:
         return True
     try:
-        from onnx_asr.loader import AsrNames, AsrTypeNames
+        from onnx_asr.model_specs import AsrNames, AsrTypeNames
     except ImportError:
         return True
     return model in typing.get_args(AsrNames) + typing.get_args(AsrTypeNames)

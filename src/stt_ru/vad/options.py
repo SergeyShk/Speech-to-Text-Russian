@@ -1,7 +1,7 @@
 import math
 from dataclasses import dataclass, fields
 
-from onnx_asr.adapters import VadOptions as OnnxVadOptions
+from onnx_asr.vad import SegmentationOptions
 
 from ..exceptions import ParameterError
 
@@ -65,7 +65,7 @@ class VadOptions:
                 f"на 1 с больше двух speech_pad_ms ({self.speech_pad_ms} мс)"
             )
 
-    def as_kwargs(self) -> OnnxVadOptions:
+    def as_kwargs(self) -> SegmentationOptions:
         """
         Параметры для with_vad в onnx-asr
 

@@ -2,6 +2,8 @@ from itertools import groupby
 
 import numpy as np
 import pytest
+from huggingface_hub.errors import LocalEntryNotFoundError
+from onnx_asr.utils import ModelFileNotFoundError
 
 from stt_ru.diarization import Diarizer, diarizer
 from stt_ru.exceptions import AudioError, ModelError, ParameterError, StoppedError
@@ -49,20 +51,25 @@ def embedder(monkeypatch):
     fake = FakeEmbedder()
 
     class FakeManager:
-        def __init__(self, options, providers):
-            self.providers = providers
+        def __init__(self, config):
+            self.config = config
 
-        def create_se(self, model):
-            assert model == diarizer.EMBEDDING_MODEL
+        def create_se(self, resolver):
+            assert resolver.model == diarizer.EMBEDDING_MODEL
+            assert resolver.revision == diarizer.EMBEDDING_REVISION
             return fake
 
     class FakeResolver:
+        def __init__(self, model, *, revision):
+            self.model = model
+            self.revision = revision
+
         def resolve_model(self):
-            return {"model": "segmentation.onnx"}
+            return {"model": f"{self.revision}.onnx"}
 
     monkeypatch.setattr(diarizer, "Manager", FakeManager)
-    monkeypatch.setattr(diarizer, "create_vad_resolver", lambda model: FakeResolver())
-    monkeypatch.setattr(diarizer, "create_se_resolver", lambda model: FakeResolver())
+    monkeypatch.setattr(diarizer, "create_vad_resolver", FakeResolver)
+    monkeypatch.setattr(diarizer, "create_se_resolver", FakeResolver)
     monkeypatch.setattr(diarizer.rt, "InferenceSession", lambda *args, **kwargs: FakeSession())
     return fake
 
@@ -280,4 +287,15 @@ def test_load_failure(monkeypatch):
 
     monkeypatch.setattr(diarizer, "create_se_resolver", broken)
     with pytest.raises(ModelError, match="Не удалось загрузить модели диаризации: нет сети"):
+        Diarizer()
+
+
+def test_load_without_network(monkeypatch):
+    def broken(*args, **kwargs):
+        raise ModelFileNotFoundError("<missing files>", "org/model") from LocalEntryNotFoundError(
+            "сеть недоступна"
+        )
+
+    monkeypatch.setattr(diarizer, "create_se_resolver", broken)
+    with pytest.raises(ModelError, match=r"модели диаризации: сеть недоступна$"):
         Diarizer()

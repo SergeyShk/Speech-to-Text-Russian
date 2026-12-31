@@ -10,9 +10,9 @@ from typing import Any, cast, get_args
 import numpy as np
 import onnx_asr
 import onnxruntime as rt
-from onnx_asr.adapters import TextResultsAsrAdapter
+from huggingface_hub.errors import LocalEntryNotFoundError
+from onnx_asr.adapters import TextResultsAsrAdapter, TimestampedSegmentResult, VadAdapter
 from onnx_asr.utils import ModelFileNotFoundError, SampleRates
-from onnx_asr.vad import TimestampedSegmentResult, Vad
 
 from ..audio.loader import Samples
 from ..exceptions import AudioError, ModelError
@@ -33,6 +33,13 @@ EXCLUDED_PROVIDERS = (
 )
 # У этих моделей нет весов int8: попытка их найти ходила бы в сеть при каждой загрузке
 WITHOUT_INT8 = frozenset({"t-tech/t-one"})
+# Файлы на Hugging Face обновляются: без ревизии результат зависел бы от даты загрузки
+MODEL_REVISIONS = {
+    "gigaam-v3-": "322c3b29492673eb7d0b434bfa9dfb8653e34d02",
+    "gigaam-v4-": "8dc5855a691fb7f77081a46bf74c33980647c137",
+}
+VAD_REVISION = "4eb445749f1adca3812a6a971e870c7d344d733d"
+GPU_BATCH_SIZE = 4
 
 Found = list[tuple[float, float, str]]
 Word = tuple[float, float, str]
@@ -65,6 +72,46 @@ def default_providers() -> list[str]:
     return [name for name in rt.get_available_providers() if name not in EXCLUDED_PROVIDERS]
 
 
+def model_revision(model: str) -> str | None:
+    """
+    Ревизия файлов модели на Hugging Face
+
+    Аргументы:
+        model (str): Имя модели onnx-asr
+
+    Вывод:
+        str: Хеш коммита для моделей GigaAM v3 и v4; None - последняя ревизия
+
+    Пример использования:
+        >>> from stt_ru.asr.recognizer import model_revision
+        >>> model_revision("gigaam-v3-e2e-rnnt")
+        '322c3b29492673eb7d0b434bfa9dfb8653e34d02'
+        >>> model_revision("t-tech/t-one") is None
+        True
+    """
+    for prefix, revision in MODEL_REVISIONS.items():
+        if model.startswith(prefix):
+            return revision
+    return None
+
+
+def hub_error(error: Exception) -> LocalEntryNotFoundError | None:
+    """
+    Ошибка сети или кэша Hugging Face, из-за которой не нашлись файлы модели
+
+    Описание:
+        onnx-asr сообщает о ней как об отсутствующем файле, а саму ошибку оставляет причиной
+
+    Аргументы:
+        error (Exception): Ошибка загрузки модели
+
+    Вывод:
+        LocalEntryNotFoundError: Ошибка huggingface_hub; None, если дело не в сети и не в кэше
+    """
+    cause = error.__cause__
+    return cause if isinstance(cause, LocalEntryNotFoundError) else None
+
+
 class Recognizer:
     """
     Распознавание речи моделью onnx-asr с поиском речи Silero VAD
@@ -73,8 +120,8 @@ class Recognizer:
         Модель задается именем onnx-asr: gigaam-v3-e2e-rnnt (по умолчанию), gigaam-v3-rnnt,
         t-tech/t-one, alphacep/vosk-model-ru, onnx-community/whisper-large-v3-turbo и другие.
         При первом использовании модель скачивается с Hugging Face в его кэш, дальше
-        загружается из кэша. Если у модели нет весов int8, загружаются исходные веса
-        с предупреждением
+        загружается из кэша. Ревизия файлов GigaAM и Silero VAD закреплена (см. model_revision).
+        Если у модели нет весов int8, загружаются исходные веса с предупреждением
 
     Аргументы:
         model (str): Имя модели onnx-asr
@@ -114,17 +161,29 @@ class Recognizer:
         with stdout_to_stderr():
             asr, silero = self._load_all(quantization)
         self._asr = asr.with_vad(silero, **(vad or VadOptions()).as_kwargs())
+        # Диапазон int8 считается по всей пачке: рядом с длинным фрагментом короткий
+        # распознается пустым. На CPU пачка к тому же медленнее
+        single = self.quantization == "int8" or self._providers[:1] == ["CPUExecutionProvider"]
+        self._batch_size = 1 if single else GPU_BATCH_SIZE
 
-    def _load_all(self, quantization: str | None) -> tuple[TextResultsAsrAdapter, Vad]:
+    def _load_all(self, quantization: str | None) -> tuple[TextResultsAsrAdapter, VadAdapter]:
         try:
             asr = self._load_weights(quantization)
-            silero = onnx_asr.load_vad(
-                "silero", sess_options=self._options, providers=self._providers
-            )
         except Exception as error:
             variant = f" с квантизацией {self.quantization}" if self.quantization else ""
             raise ModelError(
-                f"Не удалось загрузить модель {self.model}{variant}: {error}"
+                f"Не удалось загрузить модель {self.model}{variant}: {hub_error(error) or error}"
+            ) from error
+        try:
+            silero = onnx_asr.load_vad(
+                "silero",
+                revision=VAD_REVISION,
+                sess_options=self._options,
+                providers=self._providers,
+            )
+        except Exception as error:
+            raise ModelError(
+                f"Не удалось загрузить Silero VAD: {hub_error(error) or error}"
             ) from error
         return asr, silero
 
@@ -135,8 +194,9 @@ class Recognizer:
             return self._fall_back(quantization)
         try:
             return self._load(quantization)
-        except ModelFileNotFoundError:
-            if self._model_dir is not None and self._model_dir.is_dir():
+        except ModelFileNotFoundError as error:
+            # Без сети неизвестно, есть ли у модели int8
+            if hub_error(error) or (self._model_dir is not None and self._model_dir.is_dir()):
                 raise
             return self._fall_back(quantization)
 
@@ -152,6 +212,7 @@ class Recognizer:
         return onnx_asr.load_model(
             self.model,
             self._model_dir,
+            revision=model_revision(self.model),
             quantization=quantization,
             sess_options=self._options,
             providers=self._providers,
@@ -228,10 +289,12 @@ class Recognizer:
         ]
         if audible:
             results = adapter.recognize(
-                [waveforms[index] for index in audible], sample_rate=cast(SampleRates, sample_rate)
+                [waveforms[index] for index in audible],
+                sample_rate=cast(SampleRates, sample_rate),
+                batch_size=self._batch_size,
             )
-            for index, result in zip(audible, results, strict=True):
-                found[index] = list(result)
+            for position, segment in results:
+                found[audible[position]].append(segment)
         return found
 
 
