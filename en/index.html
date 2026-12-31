@@ -988,7 +988,7 @@
 
 <h1 id="stt-ru">stt-ru<a class="headerlink" href="#stt-ru" title="Permanent link">&para;</a></h1>
 <p><img alt="stt-ru" src="../img/stt-ru.svg" /></p>
-<p><strong>stt-ru</strong> is a tool for Russian speech recognition: a Python library, the <code>stt-ru</code> CLI, a web interface with a REST API and a Docker image. Speech is recognized by the <a href="https://github.com/salute-developers/GigaAM">GigaAM-v3</a> model through <a href="https://github.com/istupakov/onnx-asr">onnx-asr</a>: the text comes with punctuation and digits, the channels of a stereo recording are recognized as separate speakers, and the result is saved as subtitles and tables.</p>
+<p><strong>stt-ru</strong> is a tool for Russian speech recognition: a Python library, the <code>stt-ru</code> CLI, a web interface with a REST API and a Docker image. Speech is recognized by the <a href="https://github.com/salute-developers/GigaAM">GigaAM-v4</a> model through <a href="https://github.com/istupakov/onnx-asr">onnx-asr</a>, including English phrases in a Russian recording: the text comes with punctuation and digits, the channels of a stereo recording are recognized as separate speakers, and the result is saved as subtitles and tables.</p>
 <h2 id="features">Features<a class="headerlink" href="#features" title="Permanent link">&para;</a></h2>
 <ul>
 <li>transcribe <a href="transcribe/">files and folders</a> from the command line: text to the console or the results of every file to a folder, one summary file for a whole batch, monitoring a folder for new recordings</li>
@@ -1016,16 +1016,16 @@ stt-ru<span class="w"> </span>serve<span class="w">                             
 <span class="o">&gt;&gt;&gt;</span> <span class="n">result</span> <span class="o">=</span> <span class="n">Transcriber</span><span class="p">()</span><span class="o">.</span><span class="n">transcribe</span><span class="p">(</span><span class="s2">"call.wav"</span><span class="p">)</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="k">for</span> <span class="n">segment</span> <span class="ow">in</span> <span class="n">result</span><span class="o">.</span><span class="n">segments</span><span class="p">:</span>
 <span class="o">...</span>     <span class="nb">print</span><span class="p">(</span><span class="n">segment</span><span class="o">.</span><span class="n">speaker</span><span class="p">,</span> <span class="n">segment</span><span class="o">.</span><span class="n">start</span><span class="p">,</span> <span class="n">segment</span><span class="o">.</span><span class="n">end</span><span class="p">,</span> <span class="n">segment</span><span class="o">.</span><span class="n">text</span><span class="p">)</span>
-<span class="n">Канал</span> <span class="mi">1</span> <span class="mf">0.994</span> <span class="mf">9.054</span> <span class="n">Наталья</span><span class="p">,</span> <span class="n">благодарю</span> <span class="n">вас</span> <span class="n">за</span> <span class="n">ожидание</span><span class="o">.</span> <span class="n">По</span> <span class="n">данному</span> <span class="n">вопросу</span> <span class="n">я</span> <span class="n">сейчас</span> <span class="n">ваш</span> <span class="n">звонок</span> <span class="n">переведу</span> <span class="n">на</span> <span class="n">специалиста</span> <span class="n">профильного</span> <span class="n">подразделения</span><span class="o">.</span> <span class="n">Оставайтесь</span><span class="p">,</span> <span class="n">пожалуйста</span><span class="p">,</span> <span class="n">на</span> <span class="n">линии</span><span class="o">.</span>
-<span class="n">Канал</span> <span class="mi">0</span> <span class="mf">3.49</span> <span class="mf">3.934</span> <span class="n">Угу</span>
-<span class="n">Канал</span> <span class="mi">0</span> <span class="mf">7.682</span> <span class="mf">8.222</span> <span class="n">Угу</span>
-<span class="n">Канал</span> <span class="mi">1</span> <span class="mf">9.634</span> <span class="mf">12.638</span> <span class="n">Я</span> <span class="n">в</span> <span class="n">свою</span> <span class="n">очередь</span> <span class="n">с</span> <span class="n">вами</span> <span class="n">прощаюсь</span><span class="o">.</span> <span class="n">Всего</span> <span class="n">доброго</span><span class="p">,</span> <span class="n">до</span> <span class="n">свидания</span><span class="o">.</span>
-<span class="n">Канал</span> <span class="mi">0</span> <span class="mf">12.994</span> <span class="mf">13.662</span> <span class="n">До</span> <span class="n">свидания</span><span class="o">.</span>
+<span class="n">Канал</span> <span class="mi">1</span> <span class="mf">0.962</span> <span class="mf">9.47</span> <span class="n">Наталья</span><span class="p">,</span> <span class="n">благодарю</span> <span class="n">вас</span> <span class="n">за</span> <span class="n">ожидание</span><span class="o">.</span> <span class="n">По</span> <span class="n">данному</span> <span class="n">вопросу</span> <span class="n">я</span> <span class="n">сейчас</span> <span class="n">ваш</span> <span class="n">звонок</span> <span class="n">переведу</span> <span class="n">на</span> <span class="n">специалистов</span> <span class="n">профильного</span> <span class="n">подразделения</span><span class="o">.</span> <span class="n">Оставайтесь</span><span class="p">,</span> <span class="n">пожалуйста</span><span class="p">,</span> <span class="n">на</span> <span class="n">линии</span><span class="o">.</span>
+<span class="n">Канал</span> <span class="mi">0</span> <span class="mf">3.49</span> <span class="mf">3.87</span> <span class="n">Угу</span><span class="o">.</span>
+<span class="n">Канал</span> <span class="mi">0</span> <span class="mf">7.682</span> <span class="mf">8.19</span> <span class="n">Угу</span><span class="o">.</span>
+<span class="n">Канал</span> <span class="mi">1</span> <span class="mf">9.634</span> <span class="mf">12.67</span> <span class="n">Я</span> <span class="n">в</span> <span class="n">свою</span> <span class="n">очередь</span> <span class="n">с</span> <span class="n">вами</span> <span class="n">прощаюсь</span><span class="o">.</span> <span class="n">Всего</span> <span class="n">доброго</span><span class="p">,</span> <span class="n">до</span> <span class="n">свидания</span><span class="o">.</span>
+<span class="n">Канал</span> <span class="mi">0</span> <span class="mf">12.962</span> <span class="mf">13.662</span> <span class="n">До</span> <span class="n">свидания</span><span class="o">.</span>
 
 <span class="o">&gt;&gt;&gt;</span> <span class="n">result</span><span class="o">.</span><span class="n">save</span><span class="p">(</span><span class="s2">"call.srt"</span><span class="p">)</span>
 <span class="n">PosixPath</span><span class="p">(</span><span class="s1">'call.srt'</span><span class="p">)</span>
 </code></pre></div>
-<p>On the first run the model (about 230 MB) is downloaded from Hugging Face. More examples are in the <a href="examples/">notebooks</a>.</p>
+<p>On the first run the model (about 255 MB) is downloaded from Hugging Face. More examples are in the <a href="examples/">notebooks</a>.</p>
 <h2 id="how-it-works">How it works<a class="headerlink" href="#how-it-works" title="Permanent link">&para;</a></h2>
 <ol>
 <li>The file is read entirely: WAV, FLAC, OGG, MP3 and other formats it reads by the soundfile library, M4A, AAC, AMR, WMA and the sound of videos by ffmpeg.</li>
@@ -1034,10 +1034,6 @@ stt-ru<span class="w"> </span>serve<span class="w">                             
 <li>With <code>--diarize</code>, a single-track recording is split into speaker turns and segments are labeled «Говорящий N».</li>
 <li>The result is a list of segments with start, end, channel and text ordered by start time. Recordings longer than 10 minutes are recognized in windows of about 10 minutes cut at a pause, so recognition needs less memory.</li>
 </ol>
-<div class="admonition note">
-<p class="admonition-title">Version 0.2</p>
-<p>The previous Kaldi version is no longer developed. Its code remains in the <a href="https://github.com/SergeyShk/Speech-to-Text-Russian/tree/8db5f77d967216fe36194eca067f6b879301b765">repository history</a>.</p>
-</div>
 
 
 

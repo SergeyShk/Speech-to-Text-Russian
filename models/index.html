@@ -1051,7 +1051,7 @@
 
 <h1 id="_1">Модели<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
 <h2 id="_2">Модель по умолчанию<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
-<p>Речь распознает <a href="https://github.com/salute-developers/GigaAM">GigaAM-v3</a> E2E RNN-T (<code>gigaam-v3-e2e-rnnt</code>) - открытая модель распознавания русской речи от SberDevices под лицензией MIT. Она сразу пишет текст с пунктуацией, заглавными буквами и числами цифрами. Модель работает через <a href="https://github.com/istupakov/onnx-asr">onnx-asr</a> и ONNX Runtime, без PyTorch, по умолчанию - с весами int8.</p>
+<p>Речь распознает <a href="https://github.com/salute-developers/GigaAM">GigaAM-v4</a> E2E RNN-T (<code>gigaam-v4-e2e-rnnt</code>) - открытая модель распознавания русской и английской речи от SberDevices под лицензией MIT. Русский и английский могут встречаться в одной записи. Она сразу пишет текст с пунктуацией, заглавными буквами и числами цифрами. Модель работает через <a href="https://github.com/istupakov/onnx-asr">onnx-asr</a> и ONNX Runtime, без PyTorch, по умолчанию - с весами int8.</p>
 <h2 id="_3">Другие модели<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
 <p>Любую модель onnx-asr можно выбрать по имени параметром <code>-m</code> или аргументом <code>model</code> у <code>Transcriber</code>; при первом запуске она скачивается с Hugging Face. Модели, которые распознают русский:</p>
 <table>
@@ -1063,16 +1063,20 @@
 </thead>
 <tbody>
 <tr>
+<td style="text-align: left;"><code>gigaam-v4-e2e-rnnt</code>, <code>gigaam-v4-e2e-ctc</code></td>
+<td style="text-align: left;">Русский и английский; пунктуация, заглавные буквы и числа цифрами; CTC обычно быстрее RNN-T</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>gigaam-v4-rnnt</code>, <code>gigaam-v4-ctc</code></td>
+<td style="text-align: left;">Русский и английский; строчные буквы без пунктуации, числа словами</td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>gigaam-v3-e2e-rnnt</code>, <code>gigaam-v3-e2e-ctc</code></td>
-<td style="text-align: left;">Пунктуация, заглавные буквы и числа цифрами; CTC обычно быстрее RNN-T</td>
+<td style="text-align: left;">Только русский; пунктуация, заглавные буквы и числа цифрами</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>gigaam-v3-rnnt</code>, <code>gigaam-v3-ctc</code></td>
-<td style="text-align: left;">Строчные буквы без пунктуации, числа словами</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>gigaam-v2-rnnt</code>, <code>gigaam-v2-ctc</code></td>
-<td style="text-align: left;">Предыдущая версия GigaAM</td>
+<td style="text-align: left;"><code>gigaam-v3-rnnt</code>, <code>gigaam-v3-ctc</code>, <code>gigaam-v2-rnnt</code>, <code>gigaam-v2-ctc</code></td>
+<td style="text-align: left;">Только русский; строчные буквы без пунктуации, числа словами</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>t-tech/t-one</code></td>
@@ -1097,7 +1101,7 @@
 </tbody>
 </table>
 <p>Полный список и форматы файлов моделей - в <a href="https://github.com/istupakov/onnx-asr">документации onnx-asr</a>. Какая модель лучше для ваших записей, покажет <a href="../evaluation/">оценка качества</a> на своей разметке:</p>
-<div class="highlight"><pre><span></span><code>stt-ru<span class="w"> </span>evaluate<span class="w"> </span>eval.csv<span class="w"> </span>-m<span class="w"> </span>gigaam-v3-e2e-rnnt<span class="w"> </span>-m<span class="w"> </span>t-tech/t-one<span class="w"> </span>-m<span class="w"> </span>alphacep/vosk-model-ru
+<div class="highlight"><pre><span></span><code>stt-ru<span class="w"> </span>evaluate<span class="w"> </span>eval.csv<span class="w"> </span>-m<span class="w"> </span>gigaam-v4-e2e-rnnt<span class="w"> </span>-m<span class="w"> </span>t-tech/t-one<span class="w"> </span>-m<span class="w"> </span>alphacep/vosk-model-ru
 </code></pre></div>
 <h2 id="options">Параметры<a class="headerlink" href="#options" title="Permanent link">&para;</a></h2>
 <p>Параметры модели, устройства и поиска речи общие для команд <code>transcribe</code>, <code>evaluate</code> и <code>serve</code>.</p>
@@ -1112,7 +1116,7 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><code>-m</code>, <code>--model</code></td>
-<td style="text-align: left;"><code>gigaam-v3-e2e-rnnt</code></td>
+<td style="text-align: left;"><code>gigaam-v4-e2e-rnnt</code></td>
 <td style="text-align: left;">Модель onnx-asr; у <code>evaluate</code> можно повторить</td>
 </tr>
 <tr>
@@ -1151,9 +1155,9 @@
 <p>Веса int8 примерно вчетверо меньше исходных и обычно быстрее на CPU. <code>--quantization none</code> берет исходные веса; разницу в качестве на своих записях покажет <a href="../evaluation/">оценка качества</a> с тем и другим значением. Если у модели нет весов int8, загружаются исходные с предупреждением.</p>
 <h2 id="local">Файлы модели на диске<a class="headerlink" href="#local" title="Permanent link">&para;</a></h2>
 <p><code>--model-dir</code> (аргумент <code>model_dir</code>) берет файлы модели распознавания из каталога: например, модель, скачанную вручную. Если каталога нет, модель скачивается в него. Silero VAD при этом берется из кэша Hugging Face, поэтому на компьютере без интернета проще скопировать кэш целиком и указать его в <code>HF_HOME</code> (см. <a href="../installation/#models">Установка</a>).</p>
-<div class="highlight"><pre><span></span><code>stt-ru<span class="w"> </span>transcribe<span class="w"> </span>call.wav<span class="w"> </span>-m<span class="w"> </span>gigaam-v3-e2e-rnnt<span class="w"> </span>--model-dir<span class="w"> </span>/models/gigaam-v3-e2e-rnnt
+<div class="highlight"><pre><span></span><code>stt-ru<span class="w"> </span>transcribe<span class="w"> </span>call.wav<span class="w"> </span>-m<span class="w"> </span>gigaam-v4-e2e-rnnt<span class="w"> </span>--model-dir<span class="w"> </span>/models/gigaam-v4-e2e-rnnt
 </code></pre></div>
-<p>У моделей GigaAM v3 и v4, Silero VAD и моделей разделения говорящих закреплена ревизия файлов на Hugging Face: обновление файлов там не меняет результат установленной версии stt-ru. Остальные модели скачиваются в последней ревизии.</p>
+<p>У моделей GigaAM v4, Silero VAD и моделей разделения говорящих закреплена ревизия файлов на Hugging Face: обновление файлов там не меняет результат установленной версии stt-ru. Остальные модели скачиваются в последней ревизии.</p>
 <h2 id="diarization">Разделение говорящих<a class="headerlink" href="#diarization" title="Permanent link">&para;</a></h2>
 <p>При <a href="../transcribe/#diarization">разделении говорящих</a> работают еще две модели. При первом использовании они скачиваются в кэш Hugging Face (вместе около 35 МБ), <code>--model-dir</code> к ним не относится.</p>
 <table>

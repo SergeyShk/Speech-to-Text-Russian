@@ -1051,7 +1051,7 @@
 
 <h1 id="models">Models<a class="headerlink" href="#models" title="Permanent link">&para;</a></h1>
 <h2 id="default-model">Default model<a class="headerlink" href="#default-model" title="Permanent link">&para;</a></h2>
-<p>Speech is recognized by <a href="https://github.com/salute-developers/GigaAM">GigaAM-v3</a> E2E RNN-T (<code>gigaam-v3-e2e-rnnt</code>) - an open Russian speech recognition model by SberDevices under the MIT license. It writes text with punctuation, capital letters and numbers as digits right away. The model runs through <a href="https://github.com/istupakov/onnx-asr">onnx-asr</a> and ONNX Runtime, without PyTorch, with int8 weights by default.</p>
+<p>Speech is recognized by <a href="https://github.com/salute-developers/GigaAM">GigaAM-v4</a> E2E RNN-T (<code>gigaam-v4-e2e-rnnt</code>) - an open speech recognition model for Russian and English by SberDevices under the MIT license. Russian and English can appear in one recording. It writes text with punctuation, capital letters and numbers as digits right away. The model runs through <a href="https://github.com/istupakov/onnx-asr">onnx-asr</a> and ONNX Runtime, without PyTorch, with int8 weights by default.</p>
 <h2 id="other-models">Other models<a class="headerlink" href="#other-models" title="Permanent link">&para;</a></h2>
 <p>Any onnx-asr model can be chosen by name with <code>-m</code> or the <code>model</code> argument of <code>Transcriber</code>; it is downloaded from Hugging Face on the first run. Models that recognize Russian:</p>
 <table>
@@ -1063,16 +1063,20 @@
 </thead>
 <tbody>
 <tr>
+<td style="text-align: left;"><code>gigaam-v4-e2e-rnnt</code>, <code>gigaam-v4-e2e-ctc</code></td>
+<td style="text-align: left;">Russian and English; punctuation, capital letters and numbers as digits; CTC is usually faster than RNN-T</td>
+</tr>
+<tr>
+<td style="text-align: left;"><code>gigaam-v4-rnnt</code>, <code>gigaam-v4-ctc</code></td>
+<td style="text-align: left;">Russian and English; lowercase without punctuation, numbers as words</td>
+</tr>
+<tr>
 <td style="text-align: left;"><code>gigaam-v3-e2e-rnnt</code>, <code>gigaam-v3-e2e-ctc</code></td>
-<td style="text-align: left;">Punctuation, capital letters and numbers as digits; CTC is usually faster than RNN-T</td>
+<td style="text-align: left;">Russian only; punctuation, capital letters and numbers as digits</td>
 </tr>
 <tr>
-<td style="text-align: left;"><code>gigaam-v3-rnnt</code>, <code>gigaam-v3-ctc</code></td>
-<td style="text-align: left;">Lowercase without punctuation, numbers as words</td>
-</tr>
-<tr>
-<td style="text-align: left;"><code>gigaam-v2-rnnt</code>, <code>gigaam-v2-ctc</code></td>
-<td style="text-align: left;">The previous GigaAM version</td>
+<td style="text-align: left;"><code>gigaam-v3-rnnt</code>, <code>gigaam-v3-ctc</code>, <code>gigaam-v2-rnnt</code>, <code>gigaam-v2-ctc</code></td>
+<td style="text-align: left;">Russian only; lowercase without punctuation, numbers as words</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>t-tech/t-one</code></td>
@@ -1097,7 +1101,7 @@
 </tbody>
 </table>
 <p>The full list and the model file formats are in the <a href="https://github.com/istupakov/onnx-asr">onnx-asr documentation</a>. Which model is best for your recordings is shown by a <a href="../evaluation/">quality evaluation</a> on your own references:</p>
-<div class="highlight"><pre><span></span><code>stt-ru<span class="w"> </span>evaluate<span class="w"> </span>eval.csv<span class="w"> </span>-m<span class="w"> </span>gigaam-v3-e2e-rnnt<span class="w"> </span>-m<span class="w"> </span>t-tech/t-one<span class="w"> </span>-m<span class="w"> </span>alphacep/vosk-model-ru
+<div class="highlight"><pre><span></span><code>stt-ru<span class="w"> </span>evaluate<span class="w"> </span>eval.csv<span class="w"> </span>-m<span class="w"> </span>gigaam-v4-e2e-rnnt<span class="w"> </span>-m<span class="w"> </span>t-tech/t-one<span class="w"> </span>-m<span class="w"> </span>alphacep/vosk-model-ru
 </code></pre></div>
 <h2 id="options">Parameters<a class="headerlink" href="#options" title="Permanent link">&para;</a></h2>
 <p>The model, device and speech detection parameters are shared by the <code>transcribe</code>, <code>evaluate</code> and <code>serve</code> commands.</p>
@@ -1112,7 +1116,7 @@
 <tbody>
 <tr>
 <td style="text-align: left;"><code>-m</code>, <code>--model</code></td>
-<td style="text-align: left;"><code>gigaam-v3-e2e-rnnt</code></td>
+<td style="text-align: left;"><code>gigaam-v4-e2e-rnnt</code></td>
 <td style="text-align: left;">onnx-asr model; can be repeated for <code>evaluate</code></td>
 </tr>
 <tr>
@@ -1151,9 +1155,9 @@
 <p>int8 weights are about four times smaller than the original ones and usually faster on a CPU. <code>--quantization none</code> takes the original weights; a <a href="../evaluation/">quality evaluation</a> with both values shows the difference on your recordings. If a model has no int8 weights, the original ones are loaded with a warning.</p>
 <h2 id="local">Model files on disk<a class="headerlink" href="#local" title="Permanent link">&para;</a></h2>
 <p><code>--model-dir</code> (the <code>model_dir</code> argument) takes the recognition model files from a folder: for example, a model downloaded by hand. If the folder does not exist, the model is downloaded into it. Silero VAD is still taken from the Hugging Face cache, so on a computer without internet it is simpler to copy the whole cache and point <code>HF_HOME</code> to it (see <a href="../installation/#models">Installation</a>).</p>
-<div class="highlight"><pre><span></span><code>stt-ru<span class="w"> </span>transcribe<span class="w"> </span>call.wav<span class="w"> </span>-m<span class="w"> </span>gigaam-v3-e2e-rnnt<span class="w"> </span>--model-dir<span class="w"> </span>/models/gigaam-v3-e2e-rnnt
+<div class="highlight"><pre><span></span><code>stt-ru<span class="w"> </span>transcribe<span class="w"> </span>call.wav<span class="w"> </span>-m<span class="w"> </span>gigaam-v4-e2e-rnnt<span class="w"> </span>--model-dir<span class="w"> </span>/models/gigaam-v4-e2e-rnnt
 </code></pre></div>
-<p>The GigaAM v3 and v4, Silero VAD and speaker separation models are pinned to a revision of their files on Hugging Face: updates there do not change the results of an installed stt-ru version. Other models are downloaded at their latest revision.</p>
+<p>The GigaAM v4, Silero VAD and speaker separation models are pinned to a revision of their files on Hugging Face: updates there do not change the results of an installed stt-ru version. Other models are downloaded at their latest revision.</p>
 <h2 id="diarization">Speaker separation<a class="headerlink" href="#diarization" title="Permanent link">&para;</a></h2>
 <p><a href="../transcribe/#diarization">Speaker separation</a> uses two more models. On first use they are downloaded to the Hugging Face cache (about 35 MB together); <code>--model-dir</code> does not apply to them.</p>
 <table>

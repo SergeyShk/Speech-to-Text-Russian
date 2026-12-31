@@ -1051,7 +1051,7 @@
 <tr>
 <td style="text-align: left;"><code>model</code></td>
 <td style="text-align: left;">str</td>
-<td style="text-align: left;"><code>"gigaam-v3-e2e-rnnt"</code></td>
+<td style="text-align: left;"><code>"gigaam-v4-e2e-rnnt"</code></td>
 <td style="text-align: left;">onnx-asr <a href="../models/">model</a> name</td>
 </tr>
 <tr>
@@ -1137,7 +1137,7 @@
 <span class="o">&gt;&gt;&gt;</span> <span class="n">result</span><span class="o">.</span><span class="n">duration</span><span class="p">,</span> <span class="n">result</span><span class="o">.</span><span class="n">channels</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">result</span><span class="o">.</span><span class="n">segments</span><span class="p">)</span>
 <span class="p">(</span><span class="mf">15.751</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="n">result</span><span class="o">.</span><span class="n">segments</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
-<span class="n">Segment</span><span class="p">(</span><span class="n">start</span><span class="o">=</span><span class="mf">0.994</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="mf">9.054</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="s1">'Наталья, благодарю вас за ожидание. По данному вопросу я сейчас ваш звонок переведу на специалиста профильного подразделения. Оставайтесь, пожалуйста, на линии.'</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">speaker_id</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+<span class="n">Segment</span><span class="p">(</span><span class="n">start</span><span class="o">=</span><span class="mf">0.962</span><span class="p">,</span> <span class="n">end</span><span class="o">=</span><span class="mf">9.47</span><span class="p">,</span> <span class="n">text</span><span class="o">=</span><span class="s1">'Наталья, благодарю вас за ожидание. По данному вопросу я сейчас ваш звонок переведу на специалистов профильного подразделения. Оставайтесь, пожалуйста, на линии.'</span><span class="p">,</span> <span class="n">channel</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">speaker_id</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
 </code></pre></div>
 <h2 id="transcript">Result<a class="headerlink" href="#transcript" title="Permanent link">&para;</a></h2>
 <div class="admonition info">
@@ -1261,8 +1261,8 @@
 <div class="highlight"><pre><span></span><code><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">stt_ru.export</span><span class="w"> </span><span class="kn">import</span> <span class="n">render</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="nb">print</span><span class="p">(</span><span class="s2">"</span><span class="se">\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">render</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="s2">"srt"</span><span class="p">)</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()[</span><span class="mi">4</span><span class="p">:</span><span class="mi">7</span><span class="p">]))</span>
 <span class="mi">2</span>
-<span class="mi">00</span><span class="p">:</span><span class="mi">00</span><span class="p">:</span><span class="mi">03</span><span class="p">,</span><span class="mi">490</span> <span class="o">--&gt;</span> <span class="mi">00</span><span class="p">:</span><span class="mi">00</span><span class="p">:</span><span class="mi">03</span><span class="p">,</span><span class="mi">934</span>
-<span class="n">Канал</span> <span class="mi">0</span><span class="p">:</span> <span class="n">Угу</span>
+<span class="mi">00</span><span class="p">:</span><span class="mi">00</span><span class="p">:</span><span class="mi">03</span><span class="p">,</span><span class="mi">490</span> <span class="o">--&gt;</span> <span class="mi">00</span><span class="p">:</span><span class="mi">00</span><span class="p">:</span><span class="mi">03</span><span class="p">,</span><span class="mi">870</span>
+<span class="n">Канал</span> <span class="mi">0</span><span class="p">:</span> <span class="n">Угу</span><span class="o">.</span>
 </code></pre></div>
 <h2 id="audio">Audio<a class="headerlink" href="#audio" title="Permanent link">&para;</a></h2>
 <div class="admonition info">

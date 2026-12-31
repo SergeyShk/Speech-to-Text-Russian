@@ -1035,11 +1035,11 @@
 <p>The command transcribes the recordings from your references with one or several models and computes the word (WER) and character (CER) error rates and the speed. This way you can choose a model for your own recordings: calls, lectures, dictation. The <code>eval</code> extra is required:</p>
 <div class="highlight"><pre><span></span><code>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">"stt-ru[eval]"</span>
 stt-ru<span class="w"> </span>evaluate<span class="w"> </span>eval.csv<span class="w">                                         </span><span class="c1"># default model</span>
-stt-ru<span class="w"> </span>evaluate<span class="w"> </span>eval.csv<span class="w"> </span>-m<span class="w"> </span>gigaam-v3-e2e-rnnt<span class="w"> </span>-m<span class="w"> </span>gigaam-v3-rnnt<span class="w"> </span>-o<span class="w"> </span>report.json
+stt-ru<span class="w"> </span>evaluate<span class="w"> </span>eval.csv<span class="w"> </span>-m<span class="w"> </span>gigaam-v4-e2e-rnnt<span class="w"> </span>-m<span class="w"> </span>gigaam-v4-e2e-ctc<span class="w"> </span>-o<span class="w"> </span>report.json
 </code></pre></div>
 <div class="highlight"><pre><span></span><code>Модель              WER, %  CER, %  Скорость  Записей  Ошибок
-gigaam-v3-e2e-rnnt     0.0     0.0     49.8x        2       0
-gigaam-v3-rnnt         0.0     0.0     52.4x        2       0
+gigaam-v4-e2e-rnnt     2.8     0.9     36.3x        2       0
+gigaam-v4-e2e-ctc      2.8     0.9     39.9x        2       0
 </code></pre></div>
 <ul>
 <li><strong>WER and CER</strong> are the shares of word and character substitutions, deletions and insertions (Levenshtein distance) over all recordings together: the sum of errors divided by the sum of words or characters of the references. Spaces count in CER.</li>
@@ -1063,7 +1063,7 @@ lectures/intro.mp3,"Сегодня мы поговорим о распознав
 <p><code>channel</code> is the channel number of a stereo recording where a channel is a speaker: the reference is compared only with the text of that channel. If there is one track (a mono recording, <code>--mono</code> or identical channels), the whole text is compared; a channel that matched another channel of the recording is compared with the text of that channel. A file that appears in the references several times is transcribed once.</p>
 <h2 id="normalization">Normalization<a class="headerlink" href="#normalization" title="Permanent link">&para;</a></h2>
 <p>Before counting, the reference and the recognized text are brought to one form: lowercase, "ё" as "е", everything except letters and digits becomes a space. Decomposed letters with diacritics are composed, and stress marks and invisible characters (soft hyphen, zero-width space) are removed.</p>
-<p>Numbers are not converted between digits and words. If digits appear only in the reference or only in the recognized text, a warning is printed after the table: WER is inflated by the different spelling of numbers. GigaAM-v3 E2E writes numbers as digits, while GigaAM-v3 RNN-T and CTC write them as words, so for a fair comparison of such models write the numbers in the references the way the model you need writes them, or compare on recordings without numbers.</p>
+<p>Numbers are not converted between digits and words. If digits appear only in the reference or only in the recognized text, a warning is printed after the table: WER is inflated by the different spelling of numbers. GigaAM models with <code>e2e</code> in the name write numbers as digits, other GigaAM models write them as words, so for a fair comparison of such models write the numbers in the references the way the model you need writes them, or compare on recordings without numbers.</p>
 <h2 id="parameters">Parameters<a class="headerlink" href="#parameters" title="Permanent link">&para;</a></h2>
 <table>
 <thead>
@@ -1081,7 +1081,7 @@ lectures/intro.mp3,"Сегодня мы поговорим о распознав
 </tr>
 <tr>
 <td style="text-align: left;"><code>-m</code>, <code>--model</code></td>
-<td style="text-align: left;"><code>gigaam-v3-e2e-rnnt</code></td>
+<td style="text-align: left;"><code>gigaam-v4-e2e-rnnt</code></td>
 <td style="text-align: left;">Model; can be repeated, a repeated name counts once</td>
 </tr>
 <tr>
@@ -1105,12 +1105,12 @@ lectures/intro.mp3,"Сегодня мы поговорим о распознав
 <span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">stt_ru.evaluation</span><span class="w"> </span><span class="kn">import</span> <span class="n">evaluate</span><span class="p">,</span> <span class="n">format_table</span><span class="p">,</span> <span class="n">load_manifest</span>
 
 <span class="o">&gt;&gt;&gt;</span> <span class="n">samples</span> <span class="o">=</span> <span class="n">load_manifest</span><span class="p">(</span><span class="s2">"eval.csv"</span><span class="p">)</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="n">report</span> <span class="o">=</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">Transcriber</span><span class="p">(</span><span class="s2">"gigaam-v3-e2e-rnnt"</span><span class="p">),</span> <span class="n">samples</span><span class="p">)</span>
-<span class="o">&gt;&gt;&gt;</span> <span class="n">report</span><span class="o">.</span><span class="n">wer</span><span class="p">,</span> <span class="n">report</span><span class="o">.</span><span class="n">cer</span>
-<span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="n">report</span> <span class="o">=</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">Transcriber</span><span class="p">(</span><span class="s2">"gigaam-v4-e2e-rnnt"</span><span class="p">),</span> <span class="n">samples</span><span class="p">)</span>
+<span class="o">&gt;&gt;&gt;</span> <span class="nb">round</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">wer</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="n">report</span><span class="o">.</span><span class="n">cer</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span>
+<span class="p">(</span><span class="mf">0.028</span><span class="p">,</span> <span class="mf">0.009</span><span class="p">)</span>
 <span class="o">&gt;&gt;&gt;</span> <span class="nb">print</span><span class="p">(</span><span class="n">format_table</span><span class="p">([</span><span class="n">report</span><span class="p">]))</span>
 <span class="n">Модель</span>              <span class="n">WER</span><span class="p">,</span> <span class="o">%</span>  <span class="n">CER</span><span class="p">,</span> <span class="o">%</span>  <span class="n">Скорость</span>  <span class="n">Записей</span>  <span class="n">Ошибок</span>
-<span class="n">gigaam</span><span class="o">-</span><span class="n">v3</span><span class="o">-</span><span class="n">e2e</span><span class="o">-</span><span class="n">rnnt</span>     <span class="mf">0.0</span>     <span class="mf">0.0</span>     <span class="mf">48.6</span><span class="n">x</span>        <span class="mi">2</span>       <span class="mi">0</span>
+<span class="n">gigaam</span><span class="o">-</span><span class="n">v4</span><span class="o">-</span><span class="n">e2e</span><span class="o">-</span><span class="n">rnnt</span>     <span class="mf">2.8</span>     <span class="mf">0.9</span>     <span class="mf">36.3</span><span class="n">x</span>        <span class="mi">2</span>       <span class="mi">0</span>
 </code></pre></div>
 <p><code>load_manifest</code> returns a list of <code>Sample(audio, text, channel)</code>, and <code>evaluate</code> returns a <code>ModelReport</code> with the <code>FileResult</code> of each recording and the overall <code>wer</code>, <code>cer</code> and <code>speed</code>. <code>normalize(text)</code> is the normalization applied before counting.</p>
 
