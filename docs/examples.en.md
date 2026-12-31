@@ -40,6 +40,8 @@ Jupyter notebooks in the [notebooks/](https://github.com/SergeyShk/Speech-to-Tex
 
 ## Running locally
 
+Python 3.11.5 or newer is required.
+
 ``` bash
 uv sync --all-extras --group notebooks
 uv run jupyter lab notebooks/

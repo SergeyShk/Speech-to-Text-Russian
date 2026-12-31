@@ -73,6 +73,10 @@ url = "https://test.pypi.org/simple/"
 publish-url = "https://test.pypi.org/legacy/"
 explicit = true
 
+# У soupsieve (зависимость nbconvert) исправления уязвимостей есть только для Python 3.11.5+
+[tool.uv.dependency-groups]
+notebooks = { requires-python = ">=3.11.5" }
+
 [dependency-groups]
 test = [
     "fastapi>=0.133",
