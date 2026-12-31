@@ -46,6 +46,12 @@ docker run -d -v /archive:/data --user "$(id -u):$(id -g)" ghcr.io/sergeyshk/stt
 docker run -d -p 8000:8000 -e STT_RU_TOKEN=my-secret-token -v stt-models:/opt/huggingface ghcr.io/sergeyshk/stt-ru serve --host 0.0.0.0 -m t-tech/t-one
 ```
 
+Модели, скачанные в том, полностью доступны только тому пользователю, который их скачал. Если контейнеры с одним томом запускаются с разными `--user` или в журнале есть `Permission denied` для `/opt/huggingface`, откройте том для всех; после загрузки новой модели команду нужно повторить:
+
+``` bash
+docker run --rm --user 0 --entrypoint chmod -v stt-models:/opt/huggingface ghcr.io/sergeyshk/stt-ru -R a+rwX /opt/huggingface
+```
+
 ## Docker Compose
 
 `docker/compose.yaml` в репозитории запускает сервис с портом 8000, токеном и перезапуском. Токен берется из переменной окружения или файла `.env` рядом с файлом Compose:

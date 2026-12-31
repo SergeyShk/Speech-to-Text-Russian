@@ -46,6 +46,12 @@ Other models are downloaded on the first run to `/opt/huggingface` inside the co
 docker run -d -p 8000:8000 -e STT_RU_TOKEN=my-secret-token -v stt-models:/opt/huggingface ghcr.io/sergeyshk/stt-ru serve --host 0.0.0.0 -m t-tech/t-one
 ```
 
+Models downloaded to the volume are fully accessible only to the user who downloaded them. If containers with the same volume run with different `--user` values, or the log shows `Permission denied` for `/opt/huggingface`, open the volume to everyone; repeat the command after downloading a new model:
+
+``` bash
+docker run --rm --user 0 --entrypoint chmod -v stt-models:/opt/huggingface ghcr.io/sergeyshk/stt-ru -R a+rwX /opt/huggingface
+```
+
 ## Docker Compose
 
 `docker/compose.yaml` in the repository runs the service with port 8000, a token and restarts. The token comes from an environment variable or an `.env` file next to the Compose file:
