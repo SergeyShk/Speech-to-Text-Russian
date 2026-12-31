@@ -29,9 +29,11 @@ RUN useradd --uid 1000 --create-home stt \
 COPY --from=build /opt/venv /opt/venv
 USER stt
 # Модели загружаются при сборке: контейнер распознает и разделяет говорящих без сети
+# Кэш открыт для docker run --user: часть файлов huggingface_hub создает с правами 600
 RUN if [ -n "$MODEL" ]; then \
         python -c "import sys; from stt_ru import Transcriber; Transcriber(sys.argv[1], providers=['CPUExecutionProvider'], diarize=True)" "$MODEL"; \
-    fi
+    fi \
+    && chmod -R a+rwX /opt/huggingface
 WORKDIR /data
 EXPOSE 8000
 # SIGINT, а не SIGTERM: так останавливаются без потерь и сервис, и пакетное распознавание

@@ -45,9 +45,11 @@ COPY --from=build /opt/venv /opt/venv
 RUN python -c "import onnxruntime as ort; assert 'CUDAExecutionProvider' in ort.get_available_providers()"
 USER stt
 # Модель загружается на CPU: при сборке GPU нет
+# Кэш открыт для docker run --user: часть файлов huggingface_hub создает с правами 600
 RUN if [ -n "$MODEL" ]; then \
         python -c "import sys; from stt_ru import Transcriber; Transcriber(sys.argv[1], providers=['CPUExecutionProvider'], diarize=True)" "$MODEL"; \
-    fi
+    fi \
+    && chmod -R a+rwX /opt/huggingface
 WORKDIR /data
 EXPOSE 8000
 STOPSIGNAL SIGINT
