@@ -1153,6 +1153,7 @@
 <p><code>--model-dir</code> (аргумент <code>model_dir</code>) берет файлы модели распознавания из каталога: например, модель, скачанную вручную. Если каталога нет, модель скачивается в него. Silero VAD при этом берется из кэша Hugging Face, поэтому на компьютере без интернета проще скопировать кэш целиком и указать его в <code>HF_HOME</code> (см. <a href="../installation/#models">Установка</a>).</p>
 <div class="highlight"><pre><span></span><code>stt-ru<span class="w"> </span>transcribe<span class="w"> </span>call.wav<span class="w"> </span>-m<span class="w"> </span>gigaam-v3-e2e-rnnt<span class="w"> </span>--model-dir<span class="w"> </span>/models/gigaam-v3-e2e-rnnt
 </code></pre></div>
+<p>У моделей GigaAM v3 и v4, Silero VAD и моделей разделения говорящих закреплена ревизия файлов на Hugging Face: обновление файлов там не меняет результат установленной версии stt-ru. Остальные модели скачиваются в последней ревизии.</p>
 <h2 id="diarization">Разделение говорящих<a class="headerlink" href="#diarization" title="Permanent link">&para;</a></h2>
 <p>При <a href="../transcribe/#diarization">разделении говорящих</a> работают еще две модели. При первом использовании они скачиваются в кэш Hugging Face (вместе около 35 МБ), <code>--model-dir</code> к ним не относится.</p>
 <table>
