@@ -40,6 +40,8 @@
 
 ## Запуск локально
 
+Нужен Python 3.11.5 или новее.
+
 ``` bash
 uv sync --all-extras --group notebooks
 uv run jupyter lab notebooks/
