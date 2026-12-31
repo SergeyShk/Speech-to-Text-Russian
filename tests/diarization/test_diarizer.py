@@ -52,7 +52,7 @@ def embedder(monkeypatch):
 
     class FakeManager:
         def __init__(self, config):
-            self.config = config
+            fake.providers = config["providers"]
 
         def create_se(self, resolver):
             assert resolver.model == diarizer.EMBEDDING_MODEL
@@ -221,7 +221,14 @@ def test_speech_only_in_padding(embedder, monkeypatch):
     assert embedder.lengths == []
 
 
-def test_providers_passed(monkeypatch, embedder):
+@pytest.mark.parametrize(
+    ("arguments", "providers"),
+    [
+        ({}, ["CPUExecutionProvider"]),
+        ({"providers": ["CUDAExecutionProvider"]}, ["CUDAExecutionProvider"]),
+    ],
+)
+def test_providers(monkeypatch, embedder, arguments, providers):
     seen = {}
 
     def session(*args, **kwargs):
@@ -229,8 +236,13 @@ def test_providers_passed(monkeypatch, embedder):
         return FakeSession()
 
     monkeypatch.setattr(diarizer.rt, "InferenceSession", session)
-    Diarizer(providers=["CPUExecutionProvider"])
-    assert seen["providers"] == ["CPUExecutionProvider"]
+    monkeypatch.setattr(
+        diarizer.rt,
+        "get_available_providers",
+        lambda: ["CUDAExecutionProvider", "CPUExecutionProvider"],
+    )
+    Diarizer(**arguments)
+    assert seen["providers"] == embedder.providers == providers
 
 
 class TestSpeech:

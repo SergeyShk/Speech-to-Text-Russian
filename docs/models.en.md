@@ -2,7 +2,7 @@
 
 ## Default model
 
-Speech is recognized by [GigaAM-v4](https://github.com/salute-developers/GigaAM) E2E RNN-T (`gigaam-v4-e2e-rnnt`) - an open speech recognition model for Russian and English by SberDevices under the MIT license. Russian and English can appear in one recording. It writes text with punctuation, capital letters and numbers as digits right away. The model runs through [onnx-asr](https://github.com/istupakov/onnx-asr) and ONNX Runtime, without PyTorch, with int8 weights by default.
+Speech is recognized by [GigaAM-v4](https://github.com/salute-developers/GigaAM) E2E RNN-T (`gigaam-v4-e2e-rnnt`) - an open speech recognition model for Russian and English by SberDevices under the MIT license. Russian and English can appear in one recording. It writes text with punctuation, capital letters and numbers as digits right away. The model runs through [onnx-asr](https://github.com/istupakov/onnx-asr) and ONNX Runtime, without PyTorch, with int8 weights on a CPU by default.
 
 ## Other models
 
@@ -33,20 +33,22 @@ The model, device and speech detection parameters are shared by the `transcribe`
 | Parameter | Default | Description |
 | :-------- | :------ | :---------- |
 | `-m`, `--model` | `gigaam-v4-e2e-rnnt` | onnx-asr model; can be repeated for `evaluate` |
-| `--quantization` | `int8` | Weight quantization: `int8` or `none` - original weights |
+| `--quantization` | `auto` | Weight quantization: `auto` - by device (see [below](#quantization)), `int8`, `fp16` or `none` - original weights |
 | `--model-dir` | - | Folder with model files; for `evaluate` only with one model |
 | `--device` | `auto` | Device: `auto`, `cpu`, `cuda`, `coreml`, `directml` (see [Installation](installation.md#devices)) |
 | `--mono` | off | Mix channels into one |
 | `--ffmpeg` | - | Path to the ffmpeg program |
 | `--vad-threshold`, `--min-speech-ms`, `--max-speech-s`, `--min-silence-ms`, `--speech-pad-ms` | see [below](#vad) | Speech detection parameters |
 
-## Quantization
+## Quantization { #quantization }
 
-int8 weights are about four times smaller than the original ones and usually faster on a CPU. `--quantization none` takes the original weights; a [quality evaluation](evaluation.md) with both values shows the difference on your recordings. If a model has no int8 weights, the original ones are loaded with a warning.
+By default (`auto`) the weights depend on the device. On a CPU, CoreML and DirectML these are int8: about four times smaller than the original ones and usually faster on a CPU. On an NVIDIA GPU int8 weights are several times slower, so `gigaam-v4-*` models are loaded in fp16 and the others with the original weights. fp16 weights are half the size of the original ones, and not every model has them.
+
+`--quantization none` takes the original weights; a [quality evaluation](evaluation.md) with both values shows the difference on your recordings. If a model has no int8 weights, the original ones are loaded with a warning.
 
 ## Model files on disk { #local }
 
-`--model-dir` (the `model_dir` argument) takes the recognition model files from a folder: for example, a model downloaded by hand. If the folder does not exist, the model is downloaded into it. Silero VAD is still taken from the Hugging Face cache, so on a computer without internet it is simpler to copy the whole cache and point `HF_HOME` to it (see [Installation](installation.md#models)).
+`--model-dir` (the `model_dir` argument) takes the recognition model files from a folder: for example, a model downloaded by hand. If the folder does not exist, the model is downloaded into it. The folder must hold the weights that `--quantization auto` chooses for the device; otherwise set the quantization explicitly. Silero VAD is still taken from the Hugging Face cache, so on a computer without internet it is simpler to copy the whole cache and point `HF_HOME` to it (see [Installation](installation.md#models)).
 
 ``` bash
 stt-ru transcribe call.wav -m gigaam-v4-e2e-rnnt --model-dir /models/gigaam-v4-e2e-rnnt

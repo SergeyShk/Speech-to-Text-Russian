@@ -9,7 +9,7 @@ from onnx_asr.manager import Manager
 from onnx_asr.model_specs import create_se_resolver, create_vad_resolver
 from onnx_asr.utils import SampleRates
 
-from ..asr.recognizer import SAMPLE_RATES, default_providers, hub_error, stdout_to_stderr
+from ..asr.recognizer import CPU_PROVIDER, SAMPLE_RATES, hub_error, stdout_to_stderr
 from ..audio.loader import Samples
 from ..exceptions import AudioError, ModelError, ParameterError, StoppedError
 from .clustering import DEFAULT_THRESHOLD, check_speakers, cluster
@@ -69,7 +69,7 @@ class Diarizer:
     Аргументы:
         threshold (float): Порог кластеризации: чем больше, тем охотнее голоса сливаются
             (см. cluster)
-        providers (list[str]): Провайдеры ONNX Runtime; None - default_providers()
+        providers (list[str]): Провайдеры ONNX Runtime; None - процессор
 
     Исключения:
         ModelError: Если модели не удалось загрузить
@@ -88,7 +88,8 @@ class Diarizer:
         if not math.isfinite(threshold) or threshold <= 0:
             raise ParameterError(f"threshold должен быть положительным числом: {threshold}")
         self.threshold = threshold
-        chosen = default_providers() if providers is None else list(providers)
+        # cuDNN заново готовит свертки под каждую длину куска речи: на GPU отпечатки считаются дольше
+        chosen = [CPU_PROVIDER] if providers is None else list(providers)
         options = rt.SessionOptions()
         options.log_severity_level = 3
         try:

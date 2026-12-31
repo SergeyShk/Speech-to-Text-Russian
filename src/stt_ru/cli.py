@@ -19,7 +19,7 @@ from typing import Any, NoReturn
 import onnxruntime as rt
 
 from . import __version__
-from .asr import DEFAULT_MODEL, DEFAULT_QUANTIZATION
+from .asr import DEFAULT_MODEL, DEFAULT_QUANTIZATION, QUANTIZATIONS
 from .batch import (
     Batch,
     Job,
@@ -323,10 +323,10 @@ def _add_model_options(command: ArgumentParser, several: bool) -> None:
     model.add_argument(
         "--quantization",
         type=str.lower,
-        choices=[DEFAULT_QUANTIZATION, "none"],
+        choices=[*QUANTIZATIONS, "none"],
         default=DEFAULT_QUANTIZATION,
         metavar="ТИП",
-        help=f"квантизация весов: {DEFAULT_QUANTIZATION} (по умолчанию) или none",
+        help="квантизация весов: auto (по умолчанию) - по устройству, int8, fp16 или none",
     )
     model.add_argument(
         "--model-dir",

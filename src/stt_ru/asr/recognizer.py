@@ -12,6 +12,7 @@ import onnx_asr
 import onnxruntime as rt
 from huggingface_hub.errors import LocalEntryNotFoundError
 from onnx_asr.adapters import TextResultsAsrAdapter, TimestampedSegmentResult, VadAdapter
+from onnx_asr.asr import Asr
 from onnx_asr.utils import ModelFileNotFoundError, SampleRates
 
 from ..audio.loader import Samples
@@ -21,7 +22,8 @@ from .padding import PaddedAsr
 
 DEFAULT_MODEL = "gigaam-v4-e2e-rnnt"
 GIGAAM_PREFIX = "gigaam-v4-"
-DEFAULT_QUANTIZATION = "int8"
+DEFAULT_QUANTIZATION = "auto"
+QUANTIZATIONS = ("auto", "int8", "fp16")
 SAMPLE_RATES: tuple[int, ...] = get_args(SampleRates)
 # Silero VAD нужно 36 мс; более короткие записи распознаются как пустые
 MIN_DURATION = 0.05
@@ -35,9 +37,13 @@ EXCLUDED_PROVIDERS = (
 )
 # У этих моделей нет весов int8: попытка их найти ходила бы в сеть при каждой загрузке
 WITHOUT_INT8 = frozenset({"t-tech/t-one"})
+# У этих моделей есть только int8, и onnx-asr загружает их вместо исходных весов
+ONLY_INT8 = frozenset({"oruk/orukeet"})
 # Файлы на Hugging Face обновляются: без ревизии результат зависел бы от даты загрузки
 GIGAAM_REVISION = "8dc5855a691fb7f77081a46bf74c33980647c137"
 VAD_REVISION = "4eb445749f1adca3812a6a971e870c7d344d733d"
+CPU_PROVIDER = "CPUExecutionProvider"
+CUDA_PROVIDER = "CUDAExecutionProvider"
 GPU_BATCH_SIZE = 4
 # Короткое «угу» GigaAM принимает за английское «mm-hmm»; в шуме помогает только от 2 с
 GIGAAM_MIN_DURATION = 2.0
@@ -71,6 +77,33 @@ def default_providers() -> list[str]:
         list[str]: Доступные провайдеры по приоритету, кроме CoreML, Azure и TensorRT
     """
     return [name for name in rt.get_available_providers() if name not in EXCLUDED_PROVIDERS]
+
+
+def choose_quantization(model: str, providers: Sequence[str]) -> str | None:
+    """
+    Квантизация весов, подходящая устройству
+
+    Аргументы:
+        model (str): Имя модели onnx-asr
+        providers (list[str]): Провайдеры ONNX Runtime по приоритету
+
+    Вывод:
+        str: Если первый провайдер - CUDA, "fp16" для моделей gigaam-v4-* и None (исходные веса)
+            для остальных; для других провайдеров и моделей, у которых есть только int8, - "int8"
+
+    Пример использования:
+        >>> from stt_ru.asr.recognizer import choose_quantization
+        >>> choose_quantization("gigaam-v4-e2e-rnnt", ["CPUExecutionProvider"])
+        'int8'
+        >>> choose_quantization("gigaam-v4-e2e-rnnt", ["CUDAExecutionProvider"])
+        'fp16'
+        >>> choose_quantization("t-tech/t-one", ["CUDAExecutionProvider"]) is None
+        True
+    """
+    # Энкодер int8 на CUDA в 15-20 раз медленнее исходного
+    if list(providers[:1]) != [CUDA_PROVIDER] or model in ONLY_INT8:
+        return "int8"
+    return "fp16" if model.startswith(GIGAAM_PREFIX) else None
 
 
 def model_revision(model: str) -> str | None:
@@ -119,11 +152,13 @@ class Recognizer:
         t-tech/t-one, alphacep/vosk-model-ru, onnx-community/whisper-large-v3-turbo и другие.
         При первом использовании модель скачивается с Hugging Face в его кэш, дальше
         загружается из кэша. Ревизия файлов GigaAM и Silero VAD закреплена (см. model_revision).
-        Если у модели нет весов int8, загружаются исходные веса с предупреждением
+        Если у модели нет весов int8, загружаются исходные веса с предупреждением.
+        Silero VAD на любом устройстве работает на процессоре
 
     Аргументы:
         model (str): Имя модели onnx-asr
-        quantization (str): Квантизация весов: "int8" или None - исходные веса
+        quantization (str): Квантизация весов: "int8", "fp16", None - исходные веса
+            или "auto" (см. choose_quantization)
         model_dir (str): Каталог с файлами модели; если каталога нет, модель скачивается в него
         providers (list[str]): Провайдеры ONNX Runtime по приоритету,
             например ["CUDAExecutionProvider"]; None - default_providers()
@@ -135,7 +170,7 @@ class Recognizer:
 
     Атрибуты:
         model (str): Имя модели
-        quantization (str): Квантизация загруженных весов
+        quantization (str): Квантизация загруженных весов; None - исходные веса
     """
 
     def __init__(
@@ -148,9 +183,11 @@ class Recognizer:
         vad: VadOptions | None = None,
     ) -> None:
         self.model = model
-        self.quantization = quantization
         self._model_dir = None if model_dir is None else Path(model_dir)
         self._providers = default_providers() if providers is None else list(providers)
+        if quantization == DEFAULT_QUANTIZATION:
+            quantization = choose_quantization(model, self._providers)
+        self.quantization = quantization
         self._options = rt.SessionOptions()
         # Без этого ONNX Runtime пишет в stderr предупреждения о разбиении графа по провайдерам
         self._options.log_severity_level = 3
@@ -158,13 +195,13 @@ class Recognizer:
         # а stdout - для результата распознавания
         with stdout_to_stderr():
             asr, silero = self._load_all(quantization)
+        # Диапазон int8 считается по всей пачке: рядом с длинным фрагментом короткий
+        # распознается пустым. На CPU пачка к тому же медленнее
+        single = self.quantization == "int8" or _runs_on_cpu(asr.asr)
+        self._batch_size = 1 if single else GPU_BATCH_SIZE
         if model.startswith(GIGAAM_PREFIX):
             asr.asr = PaddedAsr(asr.asr, GIGAAM_MIN_DURATION)
         self._asr = asr.with_vad(silero, **(vad or VadOptions()).as_kwargs())
-        # Диапазон int8 считается по всей пачке: рядом с длинным фрагментом короткий
-        # распознается пустым. На CPU пачка к тому же медленнее
-        single = self.quantization == "int8" or self._providers[:1] == ["CPUExecutionProvider"]
-        self._batch_size = 1 if single else GPU_BATCH_SIZE
 
     def _load_all(self, quantization: str | None) -> tuple[TextResultsAsrAdapter, VadAdapter]:
         try:
@@ -175,11 +212,12 @@ class Recognizer:
                 f"Не удалось загрузить модель {self.model}{variant}: {hub_error(error) or error}"
             ) from error
         try:
+            # Вызов на каждые 32 мс записи: на GPU он вдвое дольше, чем на CPU
             silero = onnx_asr.load_vad(
                 "silero",
                 revision=VAD_REVISION,
                 sess_options=self._options,
-                providers=self._providers,
+                providers=[CPU_PROVIDER],
             )
         except Exception as error:
             raise ModelError(
@@ -188,7 +226,7 @@ class Recognizer:
         return asr, silero
 
     def _load_weights(self, quantization: str | None) -> TextResultsAsrAdapter:
-        if quantization != DEFAULT_QUANTIZATION:
+        if quantization != "int8":
             return self._load(quantization)
         if self.model in WITHOUT_INT8:
             return self._fall_back(quantization)
@@ -296,6 +334,12 @@ class Recognizer:
             for position, segment in results:
                 found[audible[position]].append(segment)
         return found
+
+
+def _runs_on_cpu(asr: Asr) -> bool:
+    # Если запрошенное устройство не запустилось, ONNX Runtime переходит на процессор
+    sessions = [item for item in vars(asr).values() if isinstance(item, rt.InferenceSession)]
+    return all(session.get_providers()[0] == CPU_PROVIDER for session in sessions)
 
 
 def _words(segment: TimestampedSegmentResult) -> list[Word] | None:

@@ -44,10 +44,10 @@ RUN apt-get update \
 COPY --from=build /opt/venv /opt/venv
 RUN python -c "import onnxruntime as ort; assert 'CUDAExecutionProvider' in ort.get_available_providers()"
 USER stt
-# Модель загружается на CPU: при сборке GPU нет
+# При сборке GPU нет: модель загружается на CPU, но с весами для GPU
 # Кэш открыт для docker run --user: часть файлов huggingface_hub создает с правами 600
 RUN if [ -n "$MODEL" ]; then \
-        python -c "import sys; from stt_ru import Transcriber; Transcriber(sys.argv[1], providers=['CPUExecutionProvider'], diarize=True)" "$MODEL"; \
+        python -c "import sys; from stt_ru import Transcriber; Transcriber(sys.argv[1], diarize=True)" "$MODEL"; \
     fi \
     && chmod -R a+rwX /opt/huggingface
 WORKDIR /data

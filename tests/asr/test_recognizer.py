@@ -6,13 +6,25 @@ from huggingface_hub.errors import LocalEntryNotFoundError
 from onnx_asr.adapters import SegmentResult, TimestampedSegmentResult
 from onnx_asr.utils import ModelFileNotFoundError, ModelNotSupportedError
 
-from stt_ru.asr import DEFAULT_MODEL, DEFAULT_QUANTIZATION, SAMPLE_RATES, Recognizer, recognizer
+from stt_ru.asr import DEFAULT_MODEL, SAMPLE_RATES, Recognizer, recognizer
 from stt_ru.asr.padding import PaddedAsr
 from stt_ru.exceptions import AudioError, ModelError
 from stt_ru.vad import VadOptions
 
 
+class FakeSession:
+    def __init__(self, provider):
+        self.providers = [provider, "CPUExecutionProvider"]
+
+    def get_providers(self):
+        return self.providers
+
+
 class FakeModel:
+    def __init__(self):
+        self._encoder = FakeSession("CPUExecutionProvider")
+        self._decoder = FakeSession("CPUExecutionProvider")
+
     def _get_sample_rate(self):
         return 16_000
 
@@ -86,11 +98,11 @@ def test_defaults(fake):
     asr = Recognizer()
     ((model, path, kwargs),) = loads["model"]
     assert (asr.model, model, path) == (DEFAULT_MODEL, "gigaam-v4-e2e-rnnt", None)
-    assert asr.quantization == kwargs["quantization"] == DEFAULT_QUANTIZATION == "int8"
+    assert asr.quantization == kwargs["quantization"] == "fp16"
     assert kwargs["providers"] == ["CUDAExecutionProvider", "CPUExecutionProvider"]
     assert kwargs["sess_options"].log_severity_level == 3
     assert loads["vad"][0] == "silero"
-    assert loads["vad"][1]["providers"] == kwargs["providers"]
+    assert loads["vad"][1]["providers"] == ["CPUExecutionProvider"]
     assert kwargs["revision"] == recognizer.model_revision(DEFAULT_MODEL)
     assert loads["vad"][1]["revision"] == recognizer.VAD_REVISION
     assert adapter.vad == "silero"
@@ -160,8 +172,37 @@ def test_arguments(fake, tmp_path):
     ((model, path, kwargs),) = loads["model"]
     assert (model, path, kwargs["quantization"]) == ("t-tech/t-one", tmp_path, None)
     assert kwargs["providers"] == ["CoreMLExecutionProvider"]
-    assert loads["vad"][1]["providers"] == ["CoreMLExecutionProvider"]
+    assert loads["vad"][1]["providers"] == ["CPUExecutionProvider"]
     assert adapter.vad_options["min_silence_duration_ms"] == 300
+
+
+@pytest.mark.parametrize(
+    ("model", "provider", "quantization"),
+    [
+        ("gigaam-v4-e2e-rnnt", "CPUExecutionProvider", "int8"),
+        ("gigaam-v4-e2e-rnnt", "CUDAExecutionProvider", "fp16"),
+        ("gigaam-v4-ctc", "CUDAExecutionProvider", "fp16"),
+        ("gigaam-v2-ctc", "CUDAExecutionProvider", None),
+        ("t-tech/t-one", "CUDAExecutionProvider", None),
+        ("oruk/orukeet", "CUDAExecutionProvider", "int8"),
+        ("org/model", "DmlExecutionProvider", "int8"),
+    ],
+)
+def test_quantization_by_device(fake, recwarn, model, provider, quantization):
+    """Веса по умолчанию зависят от первого провайдера"""
+    _, loads = fake
+    asr = Recognizer(model, providers=[provider, "CPUExecutionProvider"])
+    ((_, _, kwargs),) = loads["model"]
+    assert asr.quantization == kwargs["quantization"] == quantization
+    assert not recwarn.list
+
+
+@pytest.mark.parametrize("quantization", ["int8", "fp16", None])
+def test_explicit_quantization_on_gpu(fake, quantization):
+    _, loads = fake
+    asr = Recognizer(quantization=quantization, providers=["CUDAExecutionProvider"])
+    ((_, _, kwargs),) = loads["model"]
+    assert asr.quantization == kwargs["quantization"] == quantization
 
 
 def test_quantization_fallback(fake, monkeypatch):
@@ -175,7 +216,7 @@ def test_quantization_fallback(fake, monkeypatch):
 
     monkeypatch.setattr(recognizer.onnx_asr, "load_model", load_model)
     with pytest.warns(UserWarning, match="У модели org/model нет весов int8"):
-        asr = Recognizer("org/model")
+        asr = Recognizer("org/model", providers=["CPUExecutionProvider"])
     assert asr.quantization is None
     assert [kwargs["quantization"] for _, _, kwargs in loads["model"]] == [None]
 
@@ -198,7 +239,7 @@ def test_no_fallback_without_network(fake, monkeypatch, recwarn):
     with pytest.raises(
         ModelError, match=r"модель org/model с квантизацией int8: сеть недоступна$"
     ):
-        Recognizer("org/model")
+        Recognizer("org/model", providers=["CPUExecutionProvider"])
     assert quantizations == ["int8"]
     assert not recwarn.list
 
@@ -206,7 +247,7 @@ def test_no_fallback_without_network(fake, monkeypatch, recwarn):
 def test_model_without_int8_not_searched(fake):
     _, loads = fake
     with pytest.warns(UserWarning, match="У модели t-tech/t-one нет весов int8"):
-        asr = Recognizer("t-tech/t-one")
+        asr = Recognizer("t-tech/t-one", providers=["CPUExecutionProvider"])
     assert asr.quantization is None
     assert [kwargs["quantization"] for _, _, kwargs in loads["model"]] == [None]
 
@@ -226,7 +267,7 @@ def test_model_dir_without_fallback(fake, monkeypatch, tmp_path, recwarn):
 
     monkeypatch.setattr(recognizer.onnx_asr, "load_model", load_model)
     with pytest.raises(ModelError, match=r"с квантизацией int8: File 'model\?int8.onnx'"):
-        Recognizer("m", model_dir=tmp_path)
+        Recognizer("m", model_dir=tmp_path, providers=["CPUExecutionProvider"])
     assert not recwarn.list
 
 
@@ -287,11 +328,25 @@ def test_short_waveforms(fake):
         ("fp16", "CUDAExecutionProvider", 4),
     ],
 )
-def test_batch_size(fake, quantization, provider, size):
+def test_batch_size(fake, monkeypatch, quantization, provider, size):
     adapter, _ = fake
+    monkeypatch.setattr(recognizer.rt, "InferenceSession", FakeSession)
+    adapter.asr._encoder = FakeSession(provider)
     asr = Recognizer(quantization=quantization, providers=[provider, "CPUExecutionProvider"])
     asr.recognize([np.zeros(8000, dtype=np.float32)], 8000)
     assert adapter.batch_sizes == [size]
+
+
+@pytest.mark.parametrize("quantization", ["auto", "fp16", None])
+def test_batch_size_without_gpu(fake, monkeypatch, quantization):
+    """Запрошена CUDA, но сессии работают на процессоре: фрагменты распознаются по одному"""
+    adapter, _ = fake
+    monkeypatch.setattr(recognizer.rt, "InferenceSession", FakeSession)
+    asr = Recognizer(
+        quantization=quantization, providers=["CUDAExecutionProvider", "CPUExecutionProvider"]
+    )
+    asr.recognize([np.zeros(8000, dtype=np.float32)], 8000)
+    assert adapter.batch_sizes == [1]
 
 
 def test_interleaved_results(fake, monkeypatch):

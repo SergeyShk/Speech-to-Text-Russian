@@ -382,9 +382,10 @@ class TestDiarization:
         assert Transcriber().diarizer is None
         assert diarizing == []
 
-    def test_providers_passed(self, diarizing):
-        Transcriber(diarize=True, providers=["CPU"])
-        assert diarizing[0].kwargs == {"providers": ["CPU"]}
+    def test_runs_on_cpu(self, diarizing):
+        """Устройство распознавания не передается моделям диаризации"""
+        Transcriber(diarize=True, providers=["CUDAExecutionProvider"])
+        assert diarizing[0].kwargs == {}
 
     def test_speakers_turn_on_diarization(self, diarizing):
         Transcriber(speakers=2).transcribe_audio(mono())
