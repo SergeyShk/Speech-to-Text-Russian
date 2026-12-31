@@ -12,6 +12,7 @@ import onnx_asr
 import onnxruntime as rt
 from huggingface_hub.errors import LocalEntryNotFoundError
 from onnx_asr.adapters import TextResultsAsrAdapter, TimestampedSegmentResult, VadAdapter
+from onnx_asr.asr import Asr
 from onnx_asr.utils import ModelFileNotFoundError, SampleRates
 
 from ..audio.loader import Samples
@@ -36,6 +37,8 @@ EXCLUDED_PROVIDERS = (
 )
 # У этих моделей нет весов int8: попытка их найти ходила бы в сеть при каждой загрузке
 WITHOUT_INT8 = frozenset({"t-tech/t-one"})
+# У этих моделей есть только int8, и onnx-asr загружает их вместо исходных весов
+ONLY_INT8 = frozenset({"oruk/orukeet"})
 # Файлы на Hugging Face обновляются: без ревизии результат зависел бы от даты загрузки
 GIGAAM_REVISION = "8dc5855a691fb7f77081a46bf74c33980647c137"
 VAD_REVISION = "4eb445749f1adca3812a6a971e870c7d344d733d"
@@ -86,7 +89,7 @@ def choose_quantization(model: str, providers: Sequence[str]) -> str | None:
 
     Вывод:
         str: Если первый провайдер - CUDA, "fp16" для моделей gigaam-v4-* и None (исходные веса)
-            для остальных; для других провайдеров - "int8"
+            для остальных; для других провайдеров и моделей, у которых есть только int8, - "int8"
 
     Пример использования:
         >>> from stt_ru.asr.recognizer import choose_quantization
@@ -98,7 +101,7 @@ def choose_quantization(model: str, providers: Sequence[str]) -> str | None:
         True
     """
     # Энкодер int8 на CUDA в 15-20 раз медленнее исходного
-    if list(providers[:1]) != [CUDA_PROVIDER]:
+    if list(providers[:1]) != [CUDA_PROVIDER] or model in ONLY_INT8:
         return "int8"
     return "fp16" if model.startswith(GIGAAM_PREFIX) else None
 
@@ -192,13 +195,13 @@ class Recognizer:
         # а stdout - для результата распознавания
         with stdout_to_stderr():
             asr, silero = self._load_all(quantization)
+        # Диапазон int8 считается по всей пачке: рядом с длинным фрагментом короткий
+        # распознается пустым. На CPU пачка к тому же медленнее
+        single = self.quantization == "int8" or _runs_on_cpu(asr.asr)
+        self._batch_size = 1 if single else GPU_BATCH_SIZE
         if model.startswith(GIGAAM_PREFIX):
             asr.asr = PaddedAsr(asr.asr, GIGAAM_MIN_DURATION)
         self._asr = asr.with_vad(silero, **(vad or VadOptions()).as_kwargs())
-        # Диапазон int8 считается по всей пачке: рядом с длинным фрагментом короткий
-        # распознается пустым. На CPU пачка к тому же медленнее
-        single = self.quantization == "int8" or self._providers[:1] == [CPU_PROVIDER]
-        self._batch_size = 1 if single else GPU_BATCH_SIZE
 
     def _load_all(self, quantization: str | None) -> tuple[TextResultsAsrAdapter, VadAdapter]:
         try:
@@ -331,6 +334,12 @@ class Recognizer:
             for position, segment in results:
                 found[audible[position]].append(segment)
         return found
+
+
+def _runs_on_cpu(asr: Asr) -> bool:
+    # Если запрошенное устройство не запустилось, ONNX Runtime переходит на процессор
+    sessions = [item for item in vars(asr).values() if isinstance(item, rt.InferenceSession)]
+    return all(session.get_providers()[0] == CPU_PROVIDER for session in sessions)
 
 
 def _words(segment: TimestampedSegmentResult) -> list[Word] | None:

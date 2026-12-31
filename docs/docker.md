@@ -76,7 +76,7 @@ docker run -d --gpus all -p 8000:8000 -e STT_RU_TOKEN=my-secret-token ghcr.io/se
 docker compose -f docker/compose.yaml -f docker/compose.gpu.yaml up -d
 ```
 
-Модель в образе - с весами fp16 для GPU; без GPU образ распознает на CPU с теми же весами, медленнее образа для CPU.
+Модель в образе - с весами fp16 для GPU; без GPU образ распознает на CPU с теми же весами, медленнее образа для CPU. С `--device cpu` без сети укажите `--quantization fp16`: весов int8 в образе нет.
 
 ## Сборка образа
 

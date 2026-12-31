@@ -76,7 +76,7 @@ docker run -d --gpus all -p 8000:8000 -e STT_RU_TOKEN=my-secret-token ghcr.io/se
 docker compose -f docker/compose.yaml -f docker/compose.gpu.yaml up -d
 ```
 
-The model in the image has fp16 weights for the GPU; without a GPU the image recognizes speech on the CPU with the same weights, slower than the CPU image.
+The model in the image has fp16 weights for the GPU; without a GPU the image recognizes speech on the CPU with the same weights, slower than the CPU image. With `--device cpu` and no network, add `--quantization fp16`: the image has no int8 weights.
 
 ## Building an image
 

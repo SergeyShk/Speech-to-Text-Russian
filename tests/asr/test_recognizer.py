@@ -12,7 +12,19 @@ from stt_ru.exceptions import AudioError, ModelError
 from stt_ru.vad import VadOptions
 
 
+class FakeSession:
+    def __init__(self, provider):
+        self.providers = [provider, "CPUExecutionProvider"]
+
+    def get_providers(self):
+        return self.providers
+
+
 class FakeModel:
+    def __init__(self):
+        self._encoder = FakeSession("CPUExecutionProvider")
+        self._decoder = FakeSession("CPUExecutionProvider")
+
     def _get_sample_rate(self):
         return 16_000
 
@@ -172,6 +184,7 @@ def test_arguments(fake, tmp_path):
         ("gigaam-v4-ctc", "CUDAExecutionProvider", "fp16"),
         ("gigaam-v2-ctc", "CUDAExecutionProvider", None),
         ("t-tech/t-one", "CUDAExecutionProvider", None),
+        ("oruk/orukeet", "CUDAExecutionProvider", "int8"),
         ("org/model", "DmlExecutionProvider", "int8"),
     ],
 )
@@ -315,11 +328,25 @@ def test_short_waveforms(fake):
         ("fp16", "CUDAExecutionProvider", 4),
     ],
 )
-def test_batch_size(fake, quantization, provider, size):
+def test_batch_size(fake, monkeypatch, quantization, provider, size):
     adapter, _ = fake
+    monkeypatch.setattr(recognizer.rt, "InferenceSession", FakeSession)
+    adapter.asr._encoder = FakeSession(provider)
     asr = Recognizer(quantization=quantization, providers=[provider, "CPUExecutionProvider"])
     asr.recognize([np.zeros(8000, dtype=np.float32)], 8000)
     assert adapter.batch_sizes == [size]
+
+
+@pytest.mark.parametrize("quantization", ["auto", "fp16", None])
+def test_batch_size_without_gpu(fake, monkeypatch, quantization):
+    """Запрошена CUDA, но сессии работают на процессоре: фрагменты распознаются по одному"""
+    adapter, _ = fake
+    monkeypatch.setattr(recognizer.rt, "InferenceSession", FakeSession)
+    asr = Recognizer(
+        quantization=quantization, providers=["CUDAExecutionProvider", "CPUExecutionProvider"]
+    )
+    asr.recognize([np.zeros(8000, dtype=np.float32)], 8000)
+    assert adapter.batch_sizes == [1]
 
 
 def test_interleaved_results(fake, monkeypatch):

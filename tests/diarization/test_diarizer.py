@@ -236,6 +236,11 @@ def test_providers(monkeypatch, embedder, arguments, providers):
         return FakeSession()
 
     monkeypatch.setattr(diarizer.rt, "InferenceSession", session)
+    monkeypatch.setattr(
+        diarizer.rt,
+        "get_available_providers",
+        lambda: ["CUDAExecutionProvider", "CPUExecutionProvider"],
+    )
     Diarizer(**arguments)
     assert seen["providers"] == embedder.providers == providers
 
