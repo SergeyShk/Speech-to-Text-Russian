@@ -29,7 +29,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 
 # onnxruntime-gpu 1.31 собран под CUDA 13 и cuDNN 9
 FROM nvidia/cuda:13.0.3-cudnn-runtime-ubuntu24.04
-ARG MODEL=gigaam-v3-e2e-rnnt
+ARG MODEL=gigaam-v4-e2e-rnnt
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     HF_HOME=/opt/huggingface \

@@ -307,9 +307,9 @@ def format_table(reports: Sequence[ModelReport]) -> str:
     Пример использования:
         >>> from stt_ru.evaluation import FileResult, ModelReport, format_table
         >>> result = FileResult("a.wav", "раз два", "раз три", 10.0, 0.5, 2, 1, 0, 0, 7, 3)
-        >>> print(format_table([ModelReport("gigaam-v3-e2e-rnnt", [result])]))
+        >>> print(format_table([ModelReport("gigaam-v4-e2e-rnnt", [result])]))
         Модель              WER, %  CER, %  Скорость  Записей  Ошибок
-        gigaam-v3-e2e-rnnt    50.0    42.9     20.0x        1       0
+        gigaam-v4-e2e-rnnt    50.0    42.9     20.0x        1       0
     """
     header = ("Модель", "WER, %", "CER, %", "Скорость", "Записей", "Ошибок")
     rows = [header]

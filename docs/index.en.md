@@ -2,7 +2,7 @@
 
 ![stt-ru](img/stt-ru.svg)
 
-**stt-ru** is a tool for Russian speech recognition: a Python library, the `stt-ru` CLI, a web interface with a REST API and a Docker image. Speech is recognized by the [GigaAM-v3](https://github.com/salute-developers/GigaAM) model through [onnx-asr](https://github.com/istupakov/onnx-asr): the text comes with punctuation and digits, the channels of a stereo recording are recognized as separate speakers, and the result is saved as subtitles and tables.
+**stt-ru** is a tool for Russian speech recognition: a Python library, the `stt-ru` CLI, a web interface with a REST API and a Docker image. Speech is recognized by the [GigaAM-v4](https://github.com/salute-developers/GigaAM) model through [onnx-asr](https://github.com/istupakov/onnx-asr), including English phrases in a Russian recording: the text comes with punctuation and digits, the channels of a stereo recording are recognized as separate speakers, and the result is saved as subtitles and tables.
 
 ## Features
 
@@ -40,17 +40,17 @@ stt-ru serve                                   # web interface at http://127.0.0
 >>> result = Transcriber().transcribe("call.wav")
 >>> for segment in result.segments:
 ...     print(segment.speaker, segment.start, segment.end, segment.text)
-Канал 1 0.994 9.054 Наталья, благодарю вас за ожидание. По данному вопросу я сейчас ваш звонок переведу на специалиста профильного подразделения. Оставайтесь, пожалуйста, на линии.
-Канал 0 3.49 3.934 Угу
-Канал 0 7.682 8.222 Угу
-Канал 1 9.634 12.638 Я в свою очередь с вами прощаюсь. Всего доброго, до свидания.
-Канал 0 12.994 13.662 До свидания.
+Канал 1 0.962 9.47 Наталья, благодарю вас за ожидание. По данному вопросу я сейчас ваш звонок переведу на специалистов профильного подразделения. Оставайтесь, пожалуйста, на линии.
+Канал 0 3.49 3.87 Угу.
+Канал 0 7.682 8.19 Угу.
+Канал 1 9.634 12.67 Я в свою очередь с вами прощаюсь. Всего доброго, до свидания.
+Канал 0 12.962 13.662 До свидания.
 
 >>> result.save("call.srt")
 PosixPath('call.srt')
 ```
 
-On the first run the model (about 230 MB) is downloaded from Hugging Face. More examples are in the [notebooks](examples.md).
+On the first run the model (about 255 MB) is downloaded from Hugging Face. More examples are in the [notebooks](examples.md).
 
 ## How it works
 
@@ -59,6 +59,3 @@ On the first run the model (about 230 MB) is downloaded from Hugging Face. More 
 3.  [Silero VAD](models.md#vad) speech detection cuts the recording into speech segments of at most 20 s, and the model recognizes each segment.
 4.  With `--diarize`, a single-track recording is split into speaker turns and segments are labeled «Говорящий N».
 5.  The result is a list of segments with start, end, channel and text ordered by start time. Recordings longer than 10 minutes are recognized in windows of about 10 minutes cut at a pause, so recognition needs less memory.
-
-!!! note "Version 0.2"
-    The previous Kaldi version is no longer developed. Its code remains in the [repository history](https://github.com/SergeyShk/Speech-to-Text-Russian/tree/8db5f77d967216fe36194eca067f6b879301b765).

@@ -12,7 +12,7 @@ import soundfile as sf
 
 import stt_ru
 from stt_ru import Segment, Transcriber, pipeline
-from stt_ru.audio import Audio
+from stt_ru.audio import Audio, load_audio
 from stt_ru.diarization import Turn
 from stt_ru.exceptions import ModelError, ParameterError, StoppedError
 from stt_ru.pipeline import cut_points, same_envelope, same_signal
@@ -119,7 +119,7 @@ def test_channels(fake):
         Segment(1.0, 2.0, "Второй.", 0),
     )
     assert (transcript.channels, transcript.duration) == (2, 1.0)
-    assert (transcript.model, transcript.source) == ("gigaam-v3-e2e-rnnt", "call.wav")
+    assert (transcript.model, transcript.source) == ("gigaam-v4-e2e-rnnt", "call.wav")
     assert transcript.channel_map == (0, 1)
 
 
@@ -739,7 +739,7 @@ def test_real_diarization():
 def test_real_model():
     transcript = Transcriber().transcribe(CALL)
     assert transcript.channels == 2
-    assert transcript.model == "gigaam-v3-e2e-rnnt"
+    assert transcript.model == "gigaam-v4-e2e-rnnt"
     operator = " ".join(s.text for s in transcript.segments if s.channel == 1).lower()
     client = " ".join(s.text for s in transcript.segments if s.channel == 0).lower()
     assert "благодарю вас за ожидание" in operator
@@ -750,6 +750,25 @@ def test_real_model():
     starts = [s.start for s in transcript.segments]
     assert starts == sorted(starts)
     assert all(0 <= s.start < s.end <= transcript.duration for s in transcript.segments)
+
+
+@pytest.mark.network
+def test_real_backchannels():
+    """«Угу» не превращается в английское «Mm-hmm» в тихой и в шумной записи"""
+    call = load_audio(CALL)
+    moments = np.arange(2 * len(call.samples)) / 2
+    wide = np.stack(
+        [np.interp(moments, np.arange(len(call.samples)), c) for c in call.samples.T], axis=1
+    )
+    noise = np.random.default_rng(0).normal(0, 0.003, wide.shape)
+    transcriber = Transcriber()
+    for audio in (
+        Audio(call.samples * 0.5, call.sample_rate),
+        Audio((wide + noise).astype(np.float32), 2 * call.sample_rate),
+    ):
+        segments = transcriber.transcribe_audio(audio).segments
+        texts = [s.text.lower() for s in segments if s.channel == 0]
+        assert [text.strip(".") for text in texts] == ["угу", "угу", "до свидания"]
 
 
 @pytest.mark.network

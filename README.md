@@ -26,7 +26,7 @@
 
 ---
 
-**stt-ru** распознает русскую речь в записях разговоров, лекций и диктовки. Речь распознает модель [GigaAM-v3](https://github.com/salute-developers/GigaAM) через [onnx-asr](https://github.com/istupakov/onnx-asr): текст получается с пунктуацией и числами, каналы стереозаписи распознаются как отдельные говорящие, результат сохраняется в субтитры и таблицы. Модель работает на CPU без PyTorch, на GPU NVIDIA - через ONNX Runtime.
+**stt-ru** распознает русскую речь в записях разговоров, лекций и диктовки. Речь распознает модель [GigaAM-v4](https://github.com/salute-developers/GigaAM) через [onnx-asr](https://github.com/istupakov/onnx-asr), в том числе английские фразы в русской записи: текст получается с пунктуацией и числами, каналы стереозаписи распознаются как отдельные говорящие, результат сохраняется в субтитры и таблицы. Модель работает на CPU без PyTorch, на GPU NVIDIA - через ONNX Runtime.
 
 * **[Команда transcribe](https://sergeyshk.github.io/Speech-to-Text-Russian/transcribe/)** - файлы и каталоги, результаты каждого файла и общий файл на пакет, мониторинг папки с новыми записями
 * **[Разделение говорящих](https://sergeyshk.github.io/Speech-to-Text-Russian/transcribe/#diarization)** - реплики разных людей в записи с одной дорожкой
@@ -57,7 +57,7 @@ uv add stt-ru
 pip install "stt-ru[ffmpeg,service,eval]"
 ```
 
-Модель (около 230 МБ) скачивается с Hugging Face при первом запуске. GPU и работа без интернета - на странице [Установка](https://sergeyshk.github.io/Speech-to-Text-Russian/installation/).
+Модель (около 255 МБ) скачивается с Hugging Face при первом запуске. GPU и работа без интернета - на странице [Установка](https://sergeyshk.github.io/Speech-to-Text-Russian/installation/).
 
 ## Быстрый старт
 
@@ -66,7 +66,7 @@ stt-ru transcribe call.wav                                       # текст в
 stt-ru transcribe calls/ -o out/ -f srt,ass,csv --summary out/all.csv
 stt-ru transcribe calls/ -o out/ --watch                         # мониторинг папки
 stt-ru transcribe meeting.mp3 --diarize                          # разделение говорящих
-stt-ru evaluate eval.csv -m gigaam-v3-e2e-rnnt -m t-tech/t-one   # сравнение моделей
+stt-ru evaluate eval.csv -m gigaam-v4-e2e-rnnt -m t-tech/t-one   # сравнение моделей
 stt-ru serve                                                     # http://127.0.0.1:8000
 ```
 
@@ -76,11 +76,11 @@ stt-ru serve                                                     # http://127.0.
 >>> result = Transcriber().transcribe("call.wav")
 >>> for segment in result.segments:
 ...     print(segment.speaker, segment.start, segment.end, segment.text)
-Канал 1 0.994 9.054 Наталья, благодарю вас за ожидание. По данному вопросу я сейчас ваш звонок переведу на специалиста профильного подразделения. Оставайтесь, пожалуйста, на линии.
-Канал 0 3.49 3.934 Угу
-Канал 0 7.682 8.222 Угу
-Канал 1 9.634 12.638 Я в свою очередь с вами прощаюсь. Всего доброго, до свидания.
-Канал 0 12.994 13.662 До свидания.
+Канал 1 0.962 9.47 Наталья, благодарю вас за ожидание. По данному вопросу я сейчас ваш звонок переведу на специалистов профильного подразделения. Оставайтесь, пожалуйста, на линии.
+Канал 0 3.49 3.87 Угу.
+Канал 0 7.682 8.19 Угу.
+Канал 1 9.634 12.67 Я в свою очередь с вами прощаюсь. Всего доброго, до свидания.
+Канал 0 12.962 13.662 До свидания.
 
 >>> result.save("call.srt")
 PosixPath('call.srt')
@@ -154,4 +154,4 @@ uv run pre-commit install
 
 ## Лицензия
 
-Код распространяется под лицензией [MIT](https://github.com/SergeyShk/Speech-to-Text-Russian/blob/master/LICENSE.txt). Модель GigaAM-v3 распространяется под лицензией MIT; у других моделей onnx-asr - свои лицензии. Лицензии моделей разделения говорящих - на странице [Модели](https://sergeyshk.github.io/Speech-to-Text-Russian/models/#diarization).
+Код распространяется под лицензией [MIT](https://github.com/SergeyShk/Speech-to-Text-Russian/blob/master/LICENSE.txt). Модель GigaAM-v4 распространяется под лицензией MIT; у других моделей onnx-asr - свои лицензии. Лицензии моделей разделения говорящих - на странице [Модели](https://sergeyshk.github.io/Speech-to-Text-Russian/models/#diarization).

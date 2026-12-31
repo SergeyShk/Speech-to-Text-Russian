@@ -59,7 +59,7 @@ def to_txt(transcript: Transcript) -> str:
         >>> from stt_ru import Segment, Transcript
         >>> from stt_ru.export import to_txt
         >>> segments = (Segment(0.5, 1.2, "Алло.", 0), Segment(1.0, 3.0, "Здравствуйте!", 1))
-        >>> print(to_txt(Transcript(segments, 3.0, 2, "gigaam-v3-e2e-rnnt")))
+        >>> print(to_txt(Transcript(segments, 3.0, 2, "gigaam-v4-e2e-rnnt")))
         Канал 0: Алло.
         Канал 1: Здравствуйте!
         <BLANKLINE>
@@ -233,8 +233,8 @@ def to_ass(transcript: Transcript) -> str:
     Субтитры Advanced SubStation Alpha (ASS) для Aegisub
 
     Описание:
-        Формат тот же, что у версии 0.2: имя файла записи - в разделе Aegisub Project Garbage,
-        говорящий - в поле Name, время с точностью до сотых секунды
+        Имя файла записи - в разделе Aegisub Project Garbage, говорящий - в поле Name,
+        время с точностью до сотых секунды
 
     Аргументы:
         transcript (Transcript): Результат распознавания
@@ -262,9 +262,8 @@ def to_csv(transcript: Transcript, *, header: bool = True) -> str:
     Таблица CSV
 
     Описание:
-        Колонки те же, что у версии 0.2: Audio File, Start и End в миллисекундах, Name
-        (говорящий) и Text. Строки нескольких записей можно дописывать в один файл
-        с header=False
+        Колонки: Audio File, Start и End в миллисекундах, Name (говорящий) и Text.
+        Строки нескольких записей можно дописывать в один файл с header=False
 
     Аргументы:
         transcript (Transcript): Результат распознавания

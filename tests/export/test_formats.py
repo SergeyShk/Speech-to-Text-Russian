@@ -52,7 +52,7 @@ def stereo():
         Segment(0.994, 9.054, "Наталья, благодарю вас за ожидание.", 1),
         Segment(3.49, 3.934, "Угу", 0),
     )
-    return Transcript(segments, 15.75, 2, "gigaam-v3-e2e-rnnt", "call.wav")
+    return Transcript(segments, 15.75, 2, "gigaam-v4-e2e-rnnt", "call.wav")
 
 
 @pytest.fixture
@@ -91,7 +91,7 @@ class TestJson:
         assert "Наталья" in text
         assert json.loads(text) == {
             "source": "call.wav",
-            "model": "gigaam-v3-e2e-rnnt",
+            "model": "gigaam-v4-e2e-rnnt",
             "duration": 15.75,
             "channels": 2,
             "segments": [

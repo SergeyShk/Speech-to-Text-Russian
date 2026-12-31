@@ -87,7 +87,7 @@ class Transcriber:
         >>> transcript = Transcriber().transcribe("call.wav")  # doctest: +SKIP
         >>> for segment in transcript.segments:  # doctest: +SKIP
         ...     print(segment.speaker, segment.start, segment.end, segment.text)
-        Канал 1 0.994 9.054 Наталья, благодарю вас за ожидание. ...
+        Канал 1 0.962 9.47 Наталья, благодарю вас за ожидание. ...
     """
 
     def __init__(

@@ -18,7 +18,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --locked --no-default-groups --no-editable --extra service --extra ffmpeg --extra eval
 
 FROM python:3.12-slim
-ARG MODEL=gigaam-v3-e2e-rnnt
+ARG MODEL=gigaam-v4-e2e-rnnt
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     HF_HOME=/opt/huggingface \

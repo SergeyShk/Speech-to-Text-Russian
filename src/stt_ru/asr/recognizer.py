@@ -17,8 +17,10 @@ from onnx_asr.utils import ModelFileNotFoundError, SampleRates
 from ..audio.loader import Samples
 from ..exceptions import AudioError, ModelError
 from ..vad import VadOptions
+from .padding import PaddedAsr
 
-DEFAULT_MODEL = "gigaam-v3-e2e-rnnt"
+DEFAULT_MODEL = "gigaam-v4-e2e-rnnt"
+GIGAAM_PREFIX = "gigaam-v4-"
 DEFAULT_QUANTIZATION = "int8"
 SAMPLE_RATES: tuple[int, ...] = get_args(SampleRates)
 # Silero VAD нужно 36 мс; более короткие записи распознаются как пустые
@@ -34,12 +36,11 @@ EXCLUDED_PROVIDERS = (
 # У этих моделей нет весов int8: попытка их найти ходила бы в сеть при каждой загрузке
 WITHOUT_INT8 = frozenset({"t-tech/t-one"})
 # Файлы на Hugging Face обновляются: без ревизии результат зависел бы от даты загрузки
-MODEL_REVISIONS = {
-    "gigaam-v3-": "322c3b29492673eb7d0b434bfa9dfb8653e34d02",
-    "gigaam-v4-": "8dc5855a691fb7f77081a46bf74c33980647c137",
-}
+GIGAAM_REVISION = "8dc5855a691fb7f77081a46bf74c33980647c137"
 VAD_REVISION = "4eb445749f1adca3812a6a971e870c7d344d733d"
 GPU_BATCH_SIZE = 4
+# Короткое «угу» GigaAM принимает за английское «mm-hmm»; в шуме помогает только от 2 с
+GIGAAM_MIN_DURATION = 2.0
 
 Found = list[tuple[float, float, str]]
 Word = tuple[float, float, str]
@@ -80,19 +81,16 @@ def model_revision(model: str) -> str | None:
         model (str): Имя модели onnx-asr
 
     Вывод:
-        str: Хеш коммита для моделей GigaAM v3 и v4; None - последняя ревизия
+        str: Хеш коммита для моделей gigaam-v4-*; None - последняя ревизия
 
     Пример использования:
         >>> from stt_ru.asr.recognizer import model_revision
-        >>> model_revision("gigaam-v3-e2e-rnnt")
-        '322c3b29492673eb7d0b434bfa9dfb8653e34d02'
+        >>> model_revision("gigaam-v4-e2e-rnnt")
+        '8dc5855a691fb7f77081a46bf74c33980647c137'
         >>> model_revision("t-tech/t-one") is None
         True
     """
-    for prefix, revision in MODEL_REVISIONS.items():
-        if model.startswith(prefix):
-            return revision
-    return None
+    return GIGAAM_REVISION if model.startswith(GIGAAM_PREFIX) else None
 
 
 def hub_error(error: Exception) -> LocalEntryNotFoundError | None:
@@ -117,7 +115,7 @@ class Recognizer:
     Распознавание речи моделью onnx-asr с поиском речи Silero VAD
 
     Описание:
-        Модель задается именем onnx-asr: gigaam-v3-e2e-rnnt (по умолчанию), gigaam-v3-rnnt,
+        Модель задается именем onnx-asr: gigaam-v4-e2e-rnnt (по умолчанию), gigaam-v4-rnnt,
         t-tech/t-one, alphacep/vosk-model-ru, onnx-community/whisper-large-v3-turbo и другие.
         При первом использовании модель скачивается с Hugging Face в его кэш, дальше
         загружается из кэша. Ревизия файлов GigaAM и Silero VAD закреплена (см. model_revision).
@@ -160,6 +158,8 @@ class Recognizer:
         # а stdout - для результата распознавания
         with stdout_to_stderr():
             asr, silero = self._load_all(quantization)
+        if model.startswith(GIGAAM_PREFIX):
+            asr.asr = PaddedAsr(asr.asr, GIGAAM_MIN_DURATION)
         self._asr = asr.with_vad(silero, **(vad or VadOptions()).as_kwargs())
         # Диапазон int8 считается по всей пачке: рядом с длинным фрагментом короткий
         # распознается пустым. На CPU пачка к тому же медленнее

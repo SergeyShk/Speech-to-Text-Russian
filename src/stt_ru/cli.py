@@ -126,7 +126,7 @@ def build_parser() -> ArgumentParser:
     parser = ArgumentParser(
         prog="stt-ru",
         usage="%(prog)s [-h] [--version] КОМАНДА ...",
-        description="Распознавание русской речи моделью GigaAM-v3 и другими моделями onnx-asr: "
+        description="Распознавание русской речи моделью GigaAM и другими моделями onnx-asr: "
         "файлы и каталоги, веб-интерфейс и REST API, оценка качества моделей на своей разметке",
     )
     parser.options.add_argument(

@@ -40,7 +40,7 @@ uv add "stt-ru[ffmpeg]"
 
 ## Models { #models }
 
-A model is downloaded from Hugging Face on the first transcription and kept in its cache: the default model `gigaam-v3-e2e-rnnt` in int8 quantization together with Silero VAD takes about 230 MB, and the [speaker separation](models.md#diarization) models about 35 MB more on first use. The cache is in `~/.cache/huggingface`; the `HF_HOME` environment variable sets another folder:
+A model is downloaded from Hugging Face on the first transcription and kept in its cache: the default model `gigaam-v4-e2e-rnnt` in int8 quantization together with Silero VAD takes about 255 MB, and the [speaker separation](models.md#diarization) models about 35 MB more on first use. The cache is in `~/.cache/huggingface`; the `HF_HOME` environment variable sets another folder:
 
 ``` bash
 export HF_HOME=/data/models

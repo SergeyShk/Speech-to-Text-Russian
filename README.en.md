@@ -26,7 +26,7 @@
 
 ---
 
-**stt-ru** recognizes Russian speech in recordings of conversations, lectures and dictation. Speech is recognized by the [GigaAM-v3](https://github.com/salute-developers/GigaAM) model through [onnx-asr](https://github.com/istupakov/onnx-asr): the text comes with punctuation and digits, the channels of a stereo recording are recognized as separate speakers, and the result is saved as subtitles and tables. The model runs on a CPU without PyTorch and on NVIDIA GPUs through ONNX Runtime.
+**stt-ru** recognizes Russian speech in recordings of conversations, lectures and dictation. Speech is recognized by the [GigaAM-v4](https://github.com/salute-developers/GigaAM) model through [onnx-asr](https://github.com/istupakov/onnx-asr), including English phrases in a Russian recording: the text comes with punctuation and digits, the channels of a stereo recording are recognized as separate speakers, and the result is saved as subtitles and tables. The model runs on a CPU without PyTorch and on NVIDIA GPUs through ONNX Runtime.
 
 * **[The transcribe command](https://sergeyshk.github.io/Speech-to-Text-Russian/en/transcribe/)** - files and folders, results of every file and one summary file per batch, monitoring a folder for new recordings
 * **[Speaker separation](https://sergeyshk.github.io/Speech-to-Text-Russian/en/transcribe/#diarization)** - turns of different people in a single-track recording
@@ -57,7 +57,7 @@ Extras: `ffmpeg` - M4A, AAC and the sound of videos without an installed ffmpeg;
 pip install "stt-ru[ffmpeg,service,eval]"
 ```
 
-The model (about 230 MB) is downloaded from Hugging Face on the first run. GPUs and working without internet are covered on the [Installation](https://sergeyshk.github.io/Speech-to-Text-Russian/en/installation/) page.
+The model (about 255 MB) is downloaded from Hugging Face on the first run. GPUs and working without internet are covered on the [Installation](https://sergeyshk.github.io/Speech-to-Text-Russian/en/installation/) page.
 
 ## Quick start
 
@@ -66,7 +66,7 @@ stt-ru transcribe call.wav                                       # text to the c
 stt-ru transcribe calls/ -o out/ -f srt,ass,csv --summary out/all.csv
 stt-ru transcribe calls/ -o out/ --watch                         # folder monitoring
 stt-ru transcribe meeting.mp3 --diarize                          # speaker separation
-stt-ru evaluate eval.csv -m gigaam-v3-e2e-rnnt -m t-tech/t-one   # model comparison
+stt-ru evaluate eval.csv -m gigaam-v4-e2e-rnnt -m t-tech/t-one   # model comparison
 stt-ru serve                                                     # http://127.0.0.1:8000
 ```
 
@@ -76,11 +76,11 @@ stt-ru serve                                                     # http://127.0.
 >>> result = Transcriber().transcribe("call.wav")
 >>> for segment in result.segments:
 ...     print(segment.speaker, segment.start, segment.end, segment.text)
-Канал 1 0.994 9.054 Наталья, благодарю вас за ожидание. По данному вопросу я сейчас ваш звонок переведу на специалиста профильного подразделения. Оставайтесь, пожалуйста, на линии.
-Канал 0 3.49 3.934 Угу
-Канал 0 7.682 8.222 Угу
-Канал 1 9.634 12.638 Я в свою очередь с вами прощаюсь. Всего доброго, до свидания.
-Канал 0 12.994 13.662 До свидания.
+Канал 1 0.962 9.47 Наталья, благодарю вас за ожидание. По данному вопросу я сейчас ваш звонок переведу на специалистов профильного подразделения. Оставайтесь, пожалуйста, на линии.
+Канал 0 3.49 3.87 Угу.
+Канал 0 7.682 8.19 Угу.
+Канал 1 9.634 12.67 Я в свою очередь с вами прощаюсь. Всего доброго, до свидания.
+Канал 0 12.962 13.662 До свидания.
 
 >>> result.save("call.srt")
 PosixPath('call.srt')
@@ -156,4 +156,4 @@ Bug reports, ideas and pull requests are welcome, in Russian or English - [issue
 
 ## License
 
-The code is distributed under the [MIT](https://github.com/SergeyShk/Speech-to-Text-Russian/blob/master/LICENSE.txt) license. The GigaAM-v3 model is distributed under the MIT license; other onnx-asr models have their own licenses. The licenses of the speaker separation models are on the [Models](https://sergeyshk.github.io/Speech-to-Text-Russian/en/models/#diarization) page.
+The code is distributed under the [MIT](https://github.com/SergeyShk/Speech-to-Text-Russian/blob/master/LICENSE.txt) license. The GigaAM-v4 model is distributed under the MIT license; other onnx-asr models have their own licenses. The licenses of the speaker separation models are on the [Models](https://sergeyshk.github.io/Speech-to-Text-Russian/en/models/#diarization) page.

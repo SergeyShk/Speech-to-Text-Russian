@@ -2,7 +2,7 @@
 
 ## Default model
 
-Speech is recognized by [GigaAM-v3](https://github.com/salute-developers/GigaAM) E2E RNN-T (`gigaam-v3-e2e-rnnt`) - an open Russian speech recognition model by SberDevices under the MIT license. It writes text with punctuation, capital letters and numbers as digits right away. The model runs through [onnx-asr](https://github.com/istupakov/onnx-asr) and ONNX Runtime, without PyTorch, with int8 weights by default.
+Speech is recognized by [GigaAM-v4](https://github.com/salute-developers/GigaAM) E2E RNN-T (`gigaam-v4-e2e-rnnt`) - an open speech recognition model for Russian and English by SberDevices under the MIT license. Russian and English can appear in one recording. It writes text with punctuation, capital letters and numbers as digits right away. The model runs through [onnx-asr](https://github.com/istupakov/onnx-asr) and ONNX Runtime, without PyTorch, with int8 weights by default.
 
 ## Other models
 
@@ -10,9 +10,10 @@ Any onnx-asr model can be chosen by name with `-m` or the `model` argument of `T
 
 | Model | Features |
 | :---- | :------- |
-| `gigaam-v3-e2e-rnnt`, `gigaam-v3-e2e-ctc` | Punctuation, capital letters and numbers as digits; CTC is usually faster than RNN-T |
-| `gigaam-v3-rnnt`, `gigaam-v3-ctc` | Lowercase without punctuation, numbers as words |
-| `gigaam-v2-rnnt`, `gigaam-v2-ctc` | The previous GigaAM version |
+| `gigaam-v4-e2e-rnnt`, `gigaam-v4-e2e-ctc` | Russian and English; punctuation, capital letters and numbers as digits; CTC is usually faster than RNN-T |
+| `gigaam-v4-rnnt`, `gigaam-v4-ctc` | Russian and English; lowercase without punctuation, numbers as words |
+| `gigaam-v3-e2e-rnnt`, `gigaam-v3-e2e-ctc` | Russian only; punctuation, capital letters and numbers as digits |
+| `gigaam-v3-rnnt`, `gigaam-v3-ctc`, `gigaam-v2-rnnt`, `gigaam-v2-ctc` | Russian only; lowercase without punctuation, numbers as words |
 | `t-tech/t-one` | T-Bank model for telephone speech |
 | `nemo-fastconformer-ru-rnnt`, `nemo-fastconformer-ru-ctc` | NVIDIA NeMo FastConformer for Russian with punctuation |
 | `alphacep/vosk-model-ru`, `alphacep/vosk-model-small-ru` | Vosk models; small is for low-end computers |
@@ -22,7 +23,7 @@ Any onnx-asr model can be chosen by name with `-m` or the `model` argument of `T
 The full list and the model file formats are in the [onnx-asr documentation](https://github.com/istupakov/onnx-asr). Which model is best for your recordings is shown by a [quality evaluation](evaluation.md) on your own references:
 
 ``` bash
-stt-ru evaluate eval.csv -m gigaam-v3-e2e-rnnt -m t-tech/t-one -m alphacep/vosk-model-ru
+stt-ru evaluate eval.csv -m gigaam-v4-e2e-rnnt -m t-tech/t-one -m alphacep/vosk-model-ru
 ```
 
 ## Parameters { #options }
@@ -31,7 +32,7 @@ The model, device and speech detection parameters are shared by the `transcribe`
 
 | Parameter | Default | Description |
 | :-------- | :------ | :---------- |
-| `-m`, `--model` | `gigaam-v3-e2e-rnnt` | onnx-asr model; can be repeated for `evaluate` |
+| `-m`, `--model` | `gigaam-v4-e2e-rnnt` | onnx-asr model; can be repeated for `evaluate` |
 | `--quantization` | `int8` | Weight quantization: `int8` or `none` - original weights |
 | `--model-dir` | - | Folder with model files; for `evaluate` only with one model |
 | `--device` | `auto` | Device: `auto`, `cpu`, `cuda`, `coreml`, `directml` (see [Installation](installation.md#devices)) |
@@ -48,10 +49,10 @@ int8 weights are about four times smaller than the original ones and usually fas
 `--model-dir` (the `model_dir` argument) takes the recognition model files from a folder: for example, a model downloaded by hand. If the folder does not exist, the model is downloaded into it. Silero VAD is still taken from the Hugging Face cache, so on a computer without internet it is simpler to copy the whole cache and point `HF_HOME` to it (see [Installation](installation.md#models)).
 
 ``` bash
-stt-ru transcribe call.wav -m gigaam-v3-e2e-rnnt --model-dir /models/gigaam-v3-e2e-rnnt
+stt-ru transcribe call.wav -m gigaam-v4-e2e-rnnt --model-dir /models/gigaam-v4-e2e-rnnt
 ```
 
-The GigaAM v3 and v4, Silero VAD and speaker separation models are pinned to a revision of their files on Hugging Face: updates there do not change the results of an installed stt-ru version. Other models are downloaded at their latest revision.
+The GigaAM v4, Silero VAD and speaker separation models are pinned to a revision of their files on Hugging Face: updates there do not change the results of an installed stt-ru version. Other models are downloaded at their latest revision.
 
 ## Speaker separation { #diarization }
 

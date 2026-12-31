@@ -295,11 +295,11 @@ def test_format_table():
     scored = ModelReport(
         "t-tech/t-one", [FileResult("a.wav", "да", "да", 3.0, 0.0, 1, 0, 0, 0, 2, 0)]
     )
-    failed = ModelReport("gigaam-v3-ctc", [FileResult("a.wav", "да", error="нет файла")])
+    failed = ModelReport("gigaam-v4-ctc", [FileResult("a.wav", "да", error="нет файла")])
     broken = ModelReport("nemo-x", error="нет модели")
     assert format_table([scored, failed, broken]).splitlines() == [
         "Модель                 WER, %  CER, %  Скорость  Записей  Ошибок",
         "t-tech/t-one              0.0     0.0         -        1       0",
-        "gigaam-v3-ctc               -       -         -        1       1",
+        "gigaam-v4-ctc               -       -         -        1       1",
         "nemo-x (не загружена)       -       -         -        -       -",
     ]
