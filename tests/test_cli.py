@@ -262,7 +262,7 @@ class TestModelOptions:
         (transcriber,) = fake
         assert transcriber.model == "gigaam-v4-e2e-rnnt"
         assert transcriber.kwargs == {
-            "quantization": "int8",
+            "quantization": "auto",
             "model_dir": None,
             "providers": None,
             "vad": VadOptions(),
@@ -723,7 +723,7 @@ class TestServe:
         assert len(jobs._threads) == 1
         assert existed and not jobs.directory.exists()
         assert fake[0].kwargs == {
-            "quantization": "int8",
+            "quantization": "auto",
             "model_dir": None,
             "providers": None,
             "vad": VadOptions(),
@@ -968,8 +968,13 @@ class TestTranscribeChecks:
 
     def test_quantization_any_case(self, fake, files):
         main(["transcribe", str(files / "a.wav"), "-q", "--quantization", "INT8"])
+        main(["transcribe", str(files / "a.wav"), "-q", "--quantization", "Fp16"])
         main(["transcribe", str(files / "a.wav"), "-q", "--quantization", "None"])
-        assert [transcriber.kwargs["quantization"] for transcriber in fake] == ["int8", None]
+        assert [transcriber.kwargs["quantization"] for transcriber in fake] == [
+            "int8",
+            "fp16",
+            None,
+        ]
 
     def test_unknown_quantization(self, fake, files, capsys):
         assert run(["transcribe", str(files / "a.wav"), "--quantization", "int4"]) == 2

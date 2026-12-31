@@ -40,7 +40,7 @@ uv add "stt-ru[ffmpeg]"
 
 ## Models { #models }
 
-A model is downloaded from Hugging Face on the first transcription and kept in its cache: the default model `gigaam-v4-e2e-rnnt` in int8 quantization together with Silero VAD takes about 255 MB, and the [speaker separation](models.md#diarization) models about 35 MB more on first use. The cache is in `~/.cache/huggingface`; the `HF_HOME` environment variable sets another folder:
+A model is downloaded from Hugging Face on the first transcription and kept in its cache: the default model `gigaam-v4-e2e-rnnt` in int8 quantization together with Silero VAD takes about 255 MB, or about 485 MB in fp16 for an NVIDIA GPU, and the [speaker separation](models.md#diarization) models about 35 MB more on first use. The cache is in `~/.cache/huggingface`; the `HF_HOME` environment variable sets another folder:
 
 ``` bash
 export HF_HOME=/data/models
@@ -56,7 +56,7 @@ By default the model runs on the CPU with the `onnxruntime` package. For other d
 
 | Device | `--device` | Package | Requirements |
 | :----- | :--------- | :------ | :----------- |
-| NVIDIA GPU | `cuda` | `onnxruntime-gpu` | CUDA 13 and cuDNN 9 for ONNX Runtime 1.31 |
+| NVIDIA GPU | `cuda` | `onnxruntime-gpu` | CUDA 13 and cuDNN 9 for ONNX Runtime 1.31 and 1.32 |
 | DirectML (Windows) | `directml` | `onnxruntime-directml` | Windows 10 or newer |
 | Apple CoreML | `coreml` | `onnxruntime` for macOS | explicit only: CoreML is slower than CPU on these models |
 
@@ -70,7 +70,7 @@ pip install onnxruntime-gpu==1.31.0
 
 Installing or updating stt-ru and its extras (`pip install "stt-ru[service]"`, `pip install -U stt-ru`) installs `onnxruntime` over the GPU build again, and recognition silently falls back to the CPU. Install the extras before the replacement and repeat the replacement after every update.
 
-The driver and library requirements of ONNX Runtime builds are in the [ONNX Runtime documentation](https://onnxruntime.ai/docs/execution-providers/). By default (`--device auto`) stt-ru takes the available devices in the ONNX Runtime priority order - GPU before CPU - except CoreML and TensorRT; an unavailable device requested explicitly is an error that says which package to install. There is a ready-made [Docker image](docker.md#gpu) for NVIDIA GPUs.
+The driver and library requirements of ONNX Runtime builds are in the [ONNX Runtime documentation](https://onnxruntime.ai/docs/execution-providers/). By default (`--device auto`) stt-ru takes the available devices in the ONNX Runtime priority order - GPU before CPU - except CoreML and TensorRT; an unavailable device requested explicitly is an error that says which package to install. The recognition model runs on the chosen device, while speech detection and speaker separation run on the CPU. There is a ready-made [Docker image](docker.md#gpu) for NVIDIA GPUs.
 
 ## Installing with `git`
 

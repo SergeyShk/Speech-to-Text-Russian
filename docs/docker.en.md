@@ -76,7 +76,7 @@ docker run -d --gpus all -p 8000:8000 -e STT_RU_TOKEN=my-secret-token ghcr.io/se
 docker compose -f docker/compose.yaml -f docker/compose.gpu.yaml up -d
 ```
 
-Without a GPU the image recognizes speech on the CPU.
+The model in the image has fp16 weights for the GPU; without a GPU the image recognizes speech on the CPU with the same weights.
 
 ## Building an image
 

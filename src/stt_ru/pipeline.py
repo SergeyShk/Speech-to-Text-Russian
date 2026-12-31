@@ -63,7 +63,8 @@ class Transcriber:
 
     Аргументы:
         model (str): Имя модели onnx-asr (см. Recognizer)
-        quantization (str): Квантизация весов: "int8" или None - исходные веса
+        quantization (str): Квантизация весов: "int8", "fp16", None - исходные веса или "auto" -
+            fp16 или исходные на NVIDIA GPU, int8 на остальных устройствах
         model_dir (str): Каталог с файлами модели
         providers (list[str]): Провайдеры ONNX Runtime; None - default_providers()
         vad (VadOptions): Параметры поиска речи
@@ -111,8 +112,7 @@ class Transcriber:
         self.ffmpeg = ffmpeg
         self.speakers = speakers
         self.diarize = diarize or speakers is not None
-        self.diarizer = Diarizer(providers=providers) if self.diarize else None
-        self._providers = providers
+        self.diarizer = Diarizer() if self.diarize else None
         self._diarizer_lock = threading.Lock()
         self._loader: threading.Thread | None = None
         self._load_error: ModelError | None = None
@@ -325,7 +325,7 @@ class Transcriber:
 
     def _load_diarizer(self) -> None:
         try:
-            diarizer = Diarizer(providers=self._providers)
+            diarizer = Diarizer()
         except ModelError as error:
             self._load_error = error
         else:

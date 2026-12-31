@@ -40,7 +40,7 @@ uv add "stt-ru[ffmpeg]"
 
 ## Модели { #models }
 
-Модель скачивается с Hugging Face при первом распознавании и хранится в его кэше: модель по умолчанию `gigaam-v4-e2e-rnnt` в квантизации int8 вместе с Silero VAD занимает около 255 МБ, модели [разделения говорящих](models.md#diarization) - еще около 35 МБ при первом использовании. Кэш лежит в `~/.cache/huggingface`, другой каталог задает переменная окружения `HF_HOME`:
+Модель скачивается с Hugging Face при первом распознавании и хранится в его кэше: модель по умолчанию `gigaam-v4-e2e-rnnt` в квантизации int8 вместе с Silero VAD занимает около 255 МБ, в fp16 для NVIDIA GPU - около 485 МБ, модели [разделения говорящих](models.md#diarization) - еще около 35 МБ при первом использовании. Кэш лежит в `~/.cache/huggingface`, другой каталог задает переменная окружения `HF_HOME`:
 
 ``` bash
 export HF_HOME=/data/models
@@ -56,7 +56,7 @@ stt-ru выключает телеметрию ONNX Runtime: идентифик�
 
 | Устройство | `--device` | Пакет | Условия |
 | :--------- | :--------- | :---- | :------ |
-| NVIDIA GPU | `cuda` | `onnxruntime-gpu` | CUDA 13 и cuDNN 9 для ONNX Runtime 1.31 |
+| NVIDIA GPU | `cuda` | `onnxruntime-gpu` | CUDA 13 и cuDNN 9 для ONNX Runtime 1.31 и 1.32 |
 | DirectML (Windows) | `directml` | `onnxruntime-directml` | Windows 10 и новее |
 | Apple CoreML | `coreml` | `onnxruntime` для macOS | только явно: на этих моделях CoreML медленнее CPU |
 
@@ -70,7 +70,7 @@ pip install onnxruntime-gpu==1.31.0
 
 Установка или обновление stt-ru и его дополнений (`pip install "stt-ru[service]"`, `pip install -U stt-ru`) снова ставит `onnxruntime` поверх GPU-сборки, и распознавание молча переходит на CPU. Ставьте дополнения до замены и повторяйте замену после каждого обновления.
 
-Требования сборок ONNX Runtime к драйверам и библиотекам - в [документации ONNX Runtime](https://onnxruntime.ai/docs/execution-providers/). По умолчанию (`--device auto`) stt-ru берет доступные устройства в порядке приоритета ONNX Runtime - GPU раньше CPU, - кроме CoreML и TensorRT; недоступное устройство, указанное явно, - ошибка с подсказкой, какой пакет поставить. Для NVIDIA GPU есть готовый [Docker-образ](docker.md#gpu).
+Требования сборок ONNX Runtime к драйверам и библиотекам - в [документации ONNX Runtime](https://onnxruntime.ai/docs/execution-providers/). По умолчанию (`--device auto`) stt-ru берет доступные устройства в порядке приоритета ONNX Runtime - GPU раньше CPU, - кроме CoreML и TensorRT; недоступное устройство, указанное явно, - ошибка с подсказкой, какой пакет поставить. На выбранном устройстве работает модель распознавания, а поиск речи и разделение говорящих - на процессоре. Для NVIDIA GPU есть готовый [Docker-образ](docker.md#gpu).
 
 ## Установка с помощью `git`
 

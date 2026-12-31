@@ -10,7 +10,7 @@
 | Параметр | Тип | По умолчанию | Описание |
 | :------- | :-- | :----------- | :------- |
 | `model` | str | `"gigaam-v4-e2e-rnnt"` | Имя [модели](models.md) onnx-asr |
-| `quantization` | str | `"int8"` | Квантизация весов; `None` - исходные веса |
+| `quantization` | str | `"auto"` | Квантизация весов: `"auto"` - [по устройству](models.md#quantization), `"int8"`, `"fp16"`; `None` - исходные веса |
 | `model_dir` | str | `None` | Каталог с файлами модели; `None` - кэш Hugging Face |
 | `providers` | list[str] | `None` | Провайдеры ONNX Runtime по приоритету; `None` - доступные, кроме CoreML и TensorRT |
 | `vad` | VadOptions | `None` | Параметры [поиска речи](models.md#vad) |
@@ -76,7 +76,7 @@ Segment(start=0.962, end=9.47, text='Наталья, благодарю вас �
 | Параметр | Тип | По умолчанию | Описание |
 | :------- | :-- | :----------- | :------- |
 | `threshold` | float | `0.7` | Порог сведения голосов: чем больше, тем охотнее они сливаются |
-| `providers` | list[str] | `None` | Провайдеры ONNX Runtime; `None` - как у `Transcriber` |
+| `providers` | list[str] | `None` | Провайдеры ONNX Runtime; `None` - процессор |
 
 `diarize(samples, sample_rate, speakers=None, *, speech=None, should_stop=None, on_warning=None)` принимает одномерный массив отсчетов float32 и возвращает список `Turn` по времени начала: `start` и `end` в секундах, `speaker` - номер с единицы. Реплики разных людей могут перекрываться. `speech` - отрезки настоящей речи в секундах: голос тем важнее, чем больше его в них, поэтому музыка не занимает место человека; `Transcriber` передает сюда распознанные фрагменты. Чтобы распознавание работало со своим порогом, задайте `transcriber.diarizer = Diarizer(threshold=0.9)` и вызывайте его с `diarize=True`.
 
