@@ -794,7 +794,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_4" class="md-nav__link">
+  <a href="#quantization" class="md-nav__link">
     <span class="md-ellipsis">
       
         Квантизация
@@ -986,7 +986,7 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#_4" class="md-nav__link">
+  <a href="#quantization" class="md-nav__link">
     <span class="md-ellipsis">
       
         Квантизация
@@ -1051,7 +1051,7 @@
 
 <h1 id="_1">Модели<a class="headerlink" href="#_1" title="Permanent link">&para;</a></h1>
 <h2 id="_2">Модель по умолчанию<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
-<p>Речь распознает <a href="https://github.com/salute-developers/GigaAM">GigaAM-v4</a> E2E RNN-T (<code>gigaam-v4-e2e-rnnt</code>) - открытая модель распознавания русской и английской речи от SberDevices под лицензией MIT. Русский и английский могут встречаться в одной записи. Она сразу пишет текст с пунктуацией, заглавными буквами и числами цифрами. Модель работает через <a href="https://github.com/istupakov/onnx-asr">onnx-asr</a> и ONNX Runtime, без PyTorch, по умолчанию - с весами int8.</p>
+<p>Речь распознает <a href="https://github.com/salute-developers/GigaAM">GigaAM-v4</a> E2E RNN-T (<code>gigaam-v4-e2e-rnnt</code>) - открытая модель распознавания русской и английской речи от SberDevices под лицензией MIT. Русский и английский могут встречаться в одной записи. Она сразу пишет текст с пунктуацией, заглавными буквами и числами цифрами. Модель работает через <a href="https://github.com/istupakov/onnx-asr">onnx-asr</a> и ONNX Runtime, без PyTorch, на CPU по умолчанию - с весами int8.</p>
 <h2 id="_3">Другие модели<a class="headerlink" href="#_3" title="Permanent link">&para;</a></h2>
 <p>Любую модель onnx-asr можно выбрать по имени параметром <code>-m</code> или аргументом <code>model</code> у <code>Transcriber</code>; при первом запуске она скачивается с Hugging Face. Модели, которые распознают русский:</p>
 <table>
@@ -1121,8 +1121,8 @@
 </tr>
 <tr>
 <td style="text-align: left;"><code>--quantization</code></td>
-<td style="text-align: left;"><code>int8</code></td>
-<td style="text-align: left;">Квантизация весов: <code>int8</code> или <code>none</code> - исходные веса</td>
+<td style="text-align: left;"><code>auto</code></td>
+<td style="text-align: left;">Квантизация весов: <code>auto</code> - по устройству (см. <a href="#quantization">ниже</a>), <code>int8</code>, <code>fp16</code> или <code>none</code> - исходные веса</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>--model-dir</code></td>
@@ -1151,10 +1151,11 @@
 </tr>
 </tbody>
 </table>
-<h2 id="_4">Квантизация<a class="headerlink" href="#_4" title="Permanent link">&para;</a></h2>
-<p>Веса int8 примерно вчетверо меньше исходных и обычно быстрее на CPU. <code>--quantization none</code> берет исходные веса; разницу в качестве на своих записях покажет <a href="../evaluation/">оценка качества</a> с тем и другим значением. Если у модели нет весов int8, загружаются исходные с предупреждением.</p>
+<h2 id="quantization">Квантизация<a class="headerlink" href="#quantization" title="Permanent link">&para;</a></h2>
+<p>По умолчанию (<code>auto</code>) веса зависят от устройства. На CPU, CoreML и DirectML это int8: они примерно вчетверо меньше исходных и обычно быстрее на CPU. На NVIDIA GPU веса int8 в несколько раз медленнее, поэтому модели <code>gigaam-v4-*</code> загружаются в fp16, а остальные - с исходными весами. Веса fp16 вдвое меньше исходных и есть не у всех моделей.</p>
+<p><code>--quantization none</code> берет исходные веса; разницу в качестве на своих записях покажет <a href="../evaluation/">оценка качества</a> с тем и другим значением. Если у модели нет весов int8, загружаются исходные с предупреждением.</p>
 <h2 id="local">Файлы модели на диске<a class="headerlink" href="#local" title="Permanent link">&para;</a></h2>
-<p><code>--model-dir</code> (аргумент <code>model_dir</code>) берет файлы модели распознавания из каталога: например, модель, скачанную вручную. Если каталога нет, модель скачивается в него. Silero VAD при этом берется из кэша Hugging Face, поэтому на компьютере без интернета проще скопировать кэш целиком и указать его в <code>HF_HOME</code> (см. <a href="../installation/#models">Установка</a>).</p>
+<p><code>--model-dir</code> (аргумент <code>model_dir</code>) берет файлы модели распознавания из каталога: например, модель, скачанную вручную. Если каталога нет, модель скачивается в него. В каталоге должны быть веса, которые выбирает <code>--quantization auto</code> для устройства, иначе укажите квантизацию явно. Silero VAD при этом берется из кэша Hugging Face, поэтому на компьютере без интернета проще скопировать кэш целиком и указать его в <code>HF_HOME</code> (см. <a href="../installation/#models">Установка</a>).</p>
 <div class="highlight"><pre><span></span><code>stt-ru<span class="w"> </span>transcribe<span class="w"> </span>call.wav<span class="w"> </span>-m<span class="w"> </span>gigaam-v4-e2e-rnnt<span class="w"> </span>--model-dir<span class="w"> </span>/models/gigaam-v4-e2e-rnnt
 </code></pre></div>
 <p>У моделей GigaAM v4, Silero VAD и моделей разделения говорящих закреплена ревизия файлов на Hugging Face: обновление файлов там не меняет результат установленной версии stt-ru. Остальные модели скачиваются в последней ревизии.</p>

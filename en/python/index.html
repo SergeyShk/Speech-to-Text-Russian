@@ -1057,8 +1057,8 @@
 <tr>
 <td style="text-align: left;"><code>quantization</code></td>
 <td style="text-align: left;">str</td>
-<td style="text-align: left;"><code>"int8"</code></td>
-<td style="text-align: left;">Weight quantization; <code>None</code> - original weights</td>
+<td style="text-align: left;"><code>"auto"</code></td>
+<td style="text-align: left;">Weight quantization: <code>"auto"</code> - <a href="../models/#quantization">by device</a>, <code>"int8"</code>, <code>"fp16"</code>; <code>None</code> - original weights</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>model_dir</code></td>
@@ -1222,7 +1222,7 @@
 <td style="text-align: left;"><code>providers</code></td>
 <td style="text-align: left;">list[str]</td>
 <td style="text-align: left;"><code>None</code></td>
-<td style="text-align: left;">ONNX Runtime providers; <code>None</code> - the same as for <code>Transcriber</code></td>
+<td style="text-align: left;">ONNX Runtime providers; <code>None</code> - the CPU</td>
 </tr>
 </tbody>
 </table>

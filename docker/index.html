@@ -1110,7 +1110,7 @@ docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> 
 <div class="highlight"><pre><span></span><code>docker<span class="w"> </span>run<span class="w"> </span>-d<span class="w"> </span>--gpus<span class="w"> </span>all<span class="w"> </span>-p<span class="w"> </span><span class="m">8000</span>:8000<span class="w"> </span>-e<span class="w"> </span><span class="nv">STT_RU_TOKEN</span><span class="o">=</span>my-secret-token<span class="w"> </span>ghcr.io/sergeyshk/stt-ru:latest-gpu
 docker<span class="w"> </span>compose<span class="w"> </span>-f<span class="w"> </span>docker/compose.yaml<span class="w"> </span>-f<span class="w"> </span>docker/compose.gpu.yaml<span class="w"> </span>up<span class="w"> </span>-d
 </code></pre></div>
-<p>Без GPU образ распознает на CPU.</p>
+<p>Модель в образе - с весами fp16 для GPU; без GPU образ распознает на CPU с теми же весами, медленнее образа для CPU. С <code>--device cpu</code> без сети укажите <code>--quantization fp16</code>: весов int8 в образе нет.</p>
 <h2 id="_2">Сборка образа<a class="headerlink" href="#_2" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code>make<span class="w"> </span>docker<span class="w">        </span><span class="c1"># docker build -f docker/Dockerfile -t stt-ru .</span>
 make<span class="w"> </span>docker-gpu<span class="w">    </span><span class="c1"># docker build -f docker/Dockerfile.gpu -t stt-ru:gpu .</span>

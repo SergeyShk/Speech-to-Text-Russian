@@ -1057,8 +1057,8 @@
 <tr>
 <td style="text-align: left;"><code>quantization</code></td>
 <td style="text-align: left;">str</td>
-<td style="text-align: left;"><code>"int8"</code></td>
-<td style="text-align: left;">Квантизация весов; <code>None</code> - исходные веса</td>
+<td style="text-align: left;"><code>"auto"</code></td>
+<td style="text-align: left;">Квантизация весов: <code>"auto"</code> - <a href="../models/#quantization">по устройству</a>, <code>"int8"</code>, <code>"fp16"</code>; <code>None</code> - исходные веса</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>model_dir</code></td>
@@ -1222,7 +1222,7 @@
 <td style="text-align: left;"><code>providers</code></td>
 <td style="text-align: left;">list[str]</td>
 <td style="text-align: left;"><code>None</code></td>
-<td style="text-align: left;">Провайдеры ONNX Runtime; <code>None</code> - как у <code>Transcriber</code></td>
+<td style="text-align: left;">Провайдеры ONNX Runtime; <code>None</code> - процессор</td>
 </tr>
 </tbody>
 </table>

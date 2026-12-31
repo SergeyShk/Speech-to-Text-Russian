@@ -1060,10 +1060,10 @@
 <p>WAV, FLAC, OGG (including Opus), MP3, AIFF, AU, CAF and W64 are read by the soundfile library. M4A, AAC, AMR, WMA, the sound of videos, recordings with a sample rate the model does not accept and files without the recording length in the header need ffmpeg. stt-ru looks for it in <code>PATH</code>, then in the <code>imageio-ffmpeg</code> package from the <code>ffmpeg</code> extra; the path can be set with <code>--ffmpeg</code>. If ffmpeg is needed but not found, the file is not transcribed and the message says what to install.</p>
 </div>
 <h2 id="models">Models<a class="headerlink" href="#models" title="Permanent link">&para;</a></h2>
-<p>A model is downloaded from Hugging Face on the first transcription and kept in its cache: the default model <code>gigaam-v4-e2e-rnnt</code> in int8 quantization together with Silero VAD takes about 255 MB, and the <a href="../models/#diarization">speaker separation</a> models about 35 MB more on first use. The cache is in <code>~/.cache/huggingface</code>; the <code>HF_HOME</code> environment variable sets another folder:</p>
+<p>A model is downloaded from Hugging Face on the first transcription and kept in its cache: the default model <code>gigaam-v4-e2e-rnnt</code> in int8 quantization together with Silero VAD takes about 255 MB, or about 485 MB in fp16 for an NVIDIA GPU, and the <a href="../models/#diarization">speaker separation</a> models about 35 MB more on first use. The cache is in <code>~/.cache/huggingface</code>; the <code>HF_HOME</code> environment variable sets another folder:</p>
 <div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">HF_HOME</span><span class="o">=</span>/data/models
 </code></pre></div>
-<p>A model from the cache works without network. For a computer without internet, copy the whole cache folder to it - it holds both the model and Silero VAD - and point <code>HF_HOME</code> to it (see also <a href="../models/#local">Models</a>). To have the speaker separation models in the cache too, run a transcription with <code>--diarize</code> once before copying. After updating stt-ru, copy the cache again: the new version may need other model files.</p>
+<p>A model from the cache works without network. For a computer without internet, copy the whole cache folder to it - it holds both the model and Silero VAD - and point <code>HF_HOME</code> to it (see also <a href="../models/#local">Models</a>). To have the speaker separation models in the cache too, run a transcription with <code>--diarize</code> once before copying. The weights in the cache must suit the device that will do the recognition: for an NVIDIA GPU, download them on a computer without a GPU with <code>--quantization fp16</code> (<code>none</code> for models other than <code>gigaam-v4-*</code>), and use a cache with int8 weights on a GPU with <code>--quantization int8</code>. After updating stt-ru, copy the cache again: the new version may need other model files.</p>
 <p>stt-ru turns off ONNX Runtime telemetry: no device ID is saved and no device information is sent anywhere. If your own program imports <code>onnxruntime</code> before <code>stt_ru</code>, set <code>ORT_DISABLE_TELEMETRY=1</code> yourself.</p>
 <h2 id="devices">GPUs and other devices<a class="headerlink" href="#devices" title="Permanent link">&para;</a></h2>
 <p>By default the model runs on the CPU with the <code>onnxruntime</code> package. For other devices it is replaced with another ONNX Runtime build: of the same version for NVIDIA GPUs, the latest one for DirectML (onnx-asr works with ONNX Runtime 1.18.1 and newer):</p>
@@ -1081,7 +1081,7 @@
 <td style="text-align: left;">NVIDIA GPU</td>
 <td style="text-align: left;"><code>cuda</code></td>
 <td style="text-align: left;"><code>onnxruntime-gpu</code></td>
-<td style="text-align: left;">CUDA 13 and cuDNN 9 for ONNX Runtime 1.31</td>
+<td style="text-align: left;">CUDA 13 and cuDNN 9 for ONNX Runtime 1.31 and 1.32</td>
 </tr>
 <tr>
 <td style="text-align: left;">DirectML (Windows)</td>
@@ -1103,7 +1103,7 @@ pip<span class="w"> </span>uninstall<span class="w"> </span>-y<span class="w"> <
 pip<span class="w"> </span>install<span class="w"> </span>onnxruntime-gpu<span class="o">==</span><span class="m">1</span>.31.0
 </code></pre></div>
 <p>Installing or updating stt-ru and its extras (<code>pip install "stt-ru[service]"</code>, <code>pip install -U stt-ru</code>) installs <code>onnxruntime</code> over the GPU build again, and recognition silently falls back to the CPU. Install the extras before the replacement and repeat the replacement after every update.</p>
-<p>The driver and library requirements of ONNX Runtime builds are in the <a href="https://onnxruntime.ai/docs/execution-providers/">ONNX Runtime documentation</a>. By default (<code>--device auto</code>) stt-ru takes the available devices in the ONNX Runtime priority order - GPU before CPU - except CoreML and TensorRT; an unavailable device requested explicitly is an error that says which package to install. There is a ready-made <a href="../docker/#gpu">Docker image</a> for NVIDIA GPUs.</p>
+<p>The driver and library requirements of ONNX Runtime builds are in the <a href="https://onnxruntime.ai/docs/execution-providers/">ONNX Runtime documentation</a>. By default (<code>--device auto</code>) stt-ru takes the available devices in the ONNX Runtime priority order - GPU before CPU - except CoreML and TensorRT; an unavailable device requested explicitly is an error that says which package to install. The recognition model runs on the chosen device, while speech detection and speaker separation run on the CPU. There is a ready-made <a href="../docker/#gpu">Docker image</a> for NVIDIA GPUs.</p>
 <h2 id="installing-with-git">Installing with <code>git</code><a class="headerlink" href="#installing-with-git" title="Permanent link">&para;</a></h2>
 <p>The latest version from the project repository:</p>
 <div class="highlight"><pre><span></span><code>git<span class="w"> </span>clone<span class="w"> </span>https://github.com/SergeyShk/Speech-to-Text-Russian.git

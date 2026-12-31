@@ -1051,7 +1051,7 @@
 
 <h1 id="models">Models<a class="headerlink" href="#models" title="Permanent link">&para;</a></h1>
 <h2 id="default-model">Default model<a class="headerlink" href="#default-model" title="Permanent link">&para;</a></h2>
-<p>Speech is recognized by <a href="https://github.com/salute-developers/GigaAM">GigaAM-v4</a> E2E RNN-T (<code>gigaam-v4-e2e-rnnt</code>) - an open speech recognition model for Russian and English by SberDevices under the MIT license. Russian and English can appear in one recording. It writes text with punctuation, capital letters and numbers as digits right away. The model runs through <a href="https://github.com/istupakov/onnx-asr">onnx-asr</a> and ONNX Runtime, without PyTorch, with int8 weights by default.</p>
+<p>Speech is recognized by <a href="https://github.com/salute-developers/GigaAM">GigaAM-v4</a> E2E RNN-T (<code>gigaam-v4-e2e-rnnt</code>) - an open speech recognition model for Russian and English by SberDevices under the MIT license. Russian and English can appear in one recording. It writes text with punctuation, capital letters and numbers as digits right away. The model runs through <a href="https://github.com/istupakov/onnx-asr">onnx-asr</a> and ONNX Runtime, without PyTorch, with int8 weights on a CPU by default.</p>
 <h2 id="other-models">Other models<a class="headerlink" href="#other-models" title="Permanent link">&para;</a></h2>
 <p>Any onnx-asr model can be chosen by name with <code>-m</code> or the <code>model</code> argument of <code>Transcriber</code>; it is downloaded from Hugging Face on the first run. Models that recognize Russian:</p>
 <table>
@@ -1121,8 +1121,8 @@
 </tr>
 <tr>
 <td style="text-align: left;"><code>--quantization</code></td>
-<td style="text-align: left;"><code>int8</code></td>
-<td style="text-align: left;">Weight quantization: <code>int8</code> or <code>none</code> - original weights</td>
+<td style="text-align: left;"><code>auto</code></td>
+<td style="text-align: left;">Weight quantization: <code>auto</code> - by device (see <a href="#quantization">below</a>), <code>int8</code>, <code>fp16</code> or <code>none</code> - original weights</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>--model-dir</code></td>
@@ -1152,9 +1152,10 @@
 </tbody>
 </table>
 <h2 id="quantization">Quantization<a class="headerlink" href="#quantization" title="Permanent link">&para;</a></h2>
-<p>int8 weights are about four times smaller than the original ones and usually faster on a CPU. <code>--quantization none</code> takes the original weights; a <a href="../evaluation/">quality evaluation</a> with both values shows the difference on your recordings. If a model has no int8 weights, the original ones are loaded with a warning.</p>
+<p>By default (<code>auto</code>) the weights depend on the device. On a CPU, CoreML and DirectML these are int8: about four times smaller than the original ones and usually faster on a CPU. On an NVIDIA GPU int8 weights are several times slower, so <code>gigaam-v4-*</code> models are loaded in fp16 and the others with the original weights. fp16 weights are half the size of the original ones, and not every model has them.</p>
+<p><code>--quantization none</code> takes the original weights; a <a href="../evaluation/">quality evaluation</a> with both values shows the difference on your recordings. If a model has no int8 weights, the original ones are loaded with a warning.</p>
 <h2 id="local">Model files on disk<a class="headerlink" href="#local" title="Permanent link">&para;</a></h2>
-<p><code>--model-dir</code> (the <code>model_dir</code> argument) takes the recognition model files from a folder: for example, a model downloaded by hand. If the folder does not exist, the model is downloaded into it. Silero VAD is still taken from the Hugging Face cache, so on a computer without internet it is simpler to copy the whole cache and point <code>HF_HOME</code> to it (see <a href="../installation/#models">Installation</a>).</p>
+<p><code>--model-dir</code> (the <code>model_dir</code> argument) takes the recognition model files from a folder: for example, a model downloaded by hand. If the folder does not exist, the model is downloaded into it. The folder must hold the weights that <code>--quantization auto</code> chooses for the device; otherwise set the quantization explicitly. Silero VAD is still taken from the Hugging Face cache, so on a computer without internet it is simpler to copy the whole cache and point <code>HF_HOME</code> to it (see <a href="../installation/#models">Installation</a>).</p>
 <div class="highlight"><pre><span></span><code>stt-ru<span class="w"> </span>transcribe<span class="w"> </span>call.wav<span class="w"> </span>-m<span class="w"> </span>gigaam-v4-e2e-rnnt<span class="w"> </span>--model-dir<span class="w"> </span>/models/gigaam-v4-e2e-rnnt
 </code></pre></div>
 <p>The GigaAM v4, Silero VAD and speaker separation models are pinned to a revision of their files on Hugging Face: updates there do not change the results of an installed stt-ru version. Other models are downloaded at their latest revision.</p>
