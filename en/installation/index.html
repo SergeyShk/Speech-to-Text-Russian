@@ -1103,7 +1103,9 @@
 pip<span class="w"> </span>uninstall<span class="w"> </span>-y<span class="w"> </span>onnxruntime
 pip<span class="w"> </span>install<span class="w"> </span>onnxruntime-gpu<span class="o">==</span><span class="m">1</span>.32.0
 </code></pre></div>
-<p>The <code>nemo-parakeet-tdt-0.6b-v3</code> and <code>onnx-community/whisper-large-v3-turbo</code> models on an NVIDIA GPU need ONNX Runtime 1.32 or newer.</p>
+<p>The original weights of the <code>nemo-parakeet-tdt-0.6b-v3</code> and <code>onnx-community/whisper-large-v3-turbo</code> models are in a separate file, and the ONNX Runtime build for NVIDIA GPUs does not load it from the Hugging Face cache. Download such a model to a folder; later runs take it from there:</p>
+<div class="highlight"><pre><span></span><code>stt-ru<span class="w"> </span>transcribe<span class="w"> </span>call.wav<span class="w"> </span>-m<span class="w"> </span>nemo-parakeet-tdt-0.6b-v3<span class="w"> </span>--model-dir<span class="w"> </span>models/parakeet
+</code></pre></div>
 <p>Installing or updating stt-ru and its extras (<code>pip install "stt-ru[service]"</code>, <code>pip install -U stt-ru</code>) installs <code>onnxruntime</code> over the GPU build again, and recognition silently falls back to the CPU. Install the extras before the replacement and repeat the replacement after every update.</p>
 <p>The driver and library requirements of ONNX Runtime builds are in the <a href="https://onnxruntime.ai/docs/execution-providers/">ONNX Runtime documentation</a>. By default (<code>--device auto</code>) stt-ru takes the available devices in the ONNX Runtime priority order - GPU before CPU - except CoreML and TensorRT; an unavailable device requested explicitly is an error that says which package to install. The recognition model runs on the chosen device, while speech detection and speaker separation run on the CPU. There is a ready-made <a href="../docker/#gpu">Docker image</a> for NVIDIA GPUs.</p>
 <h2 id="installing-with-git">Installing with <code>git</code><a class="headerlink" href="#installing-with-git" title="Permanent link">&para;</a></h2>
