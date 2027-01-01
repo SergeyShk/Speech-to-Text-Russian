@@ -26,20 +26,45 @@ from stt_ru.export import dumps
 
 
 class FakeTranscriber:
-    def __init__(self, delay=0.0):
+    def __init__(self):
         self.calls = []
-        self.delay = delay
         self._lock = threading.Lock()
 
     def transcribe(self, path):
         path = Path(path)
         with self._lock:
             self.calls.append(path)
-        time.sleep(self.delay)
         if "broken" in path.name:
             raise AudioError(f"ffmpeg не прочитал файл {path}")
         segment = Segment(0.5, 1.0, f"Текст {path.stem}.", 0)
         return Transcript((segment,), 1.0, 2, "fake", path.name)
+
+
+class HeldTranscriber(FakeTranscriber):
+    """Сразу распознает только f0.wav, остальные файлы держит в работе до release"""
+
+    def __init__(self):
+        super().__init__()
+        self.started = threading.Event()
+        self.release = threading.Event()
+
+    def transcribe(self, path):
+        if Path(path).name != "f0.wav":
+            self.started.set()
+            assert self.release.wait(10), "файл не дождался release"
+        return super().transcribe(path)
+
+    def interrupt(self):
+        assert self.started.wait(10), "файл не начал распознаваться"
+        raise KeyboardInterrupt
+
+    def log_to(self, messages):
+        def log(message):
+            messages.append(message)
+            if message.startswith("Прерывание"):
+                self.release.set()
+
+        return log
 
 
 def later():
@@ -585,20 +610,19 @@ class TestBatch:
         for i in range(6):
             touch(tmp_path / "in" / f"f{i}.wav")
         messages = []
-        transcriber = FakeTranscriber(delay=0.2)
+        transcriber = HeldTranscriber()
         out = tmp_path / "out"
         interrupts = iter([True])
 
         def on_done(job, transcript):
             if next(interrupts, False):
-                raise KeyboardInterrupt
+                transcriber.interrupt()
 
-        batch = Batch(
-            transcriber, out, ["txt"], workers=2, **quiet(log=messages.append, on_done=on_done)
-        )
+        log = transcriber.log_to(messages)
+        batch = Batch(transcriber, out, ["txt"], workers=2, **quiet(log=log, on_done=on_done))
         with pytest.raises(KeyboardInterrupt):
             batch.run(find_jobs([tmp_path / "in"]))
-        assert 2 <= len(transcriber.calls) < 6
+        assert 2 <= len(transcriber.calls) <= 3
         assert sorted(path.name for path in out.iterdir()) == sorted(
             f"{p.stem}.txt" for p in transcriber.calls
         )
@@ -609,7 +633,7 @@ class TestBatch:
     def test_broken_pipe_stops(self, tmp_path):
         for i in range(5):
             touch(tmp_path / "in" / f"f{i}.wav")
-        transcriber = FakeTranscriber(delay=0.05)
+        transcriber = HeldTranscriber()
 
         def on_done(job, transcript):
             raise BrokenPipeError
@@ -617,6 +641,7 @@ class TestBatch:
         batch = Batch(transcriber, None, [], **quiet(on_done=on_done))
         with pytest.raises(BrokenPipeError):
             batch.run(find_jobs([tmp_path / "in"]))
+        transcriber.release.set()
         time.sleep(0.2)
         assert len(transcriber.calls) <= 2
 
@@ -821,15 +846,18 @@ class TestWatch:
         folder = tmp_path / "in"
         touch(folder / "long.wav")
         finished = []
+        short_done = threading.Event()
 
-        class Timed(FakeTranscriber):
+        class LongWaitsForShort(FakeTranscriber):
             def transcribe(self, path):
-                time.sleep(0.5 if "long" in Path(path).name else 0)
+                if "long" in Path(path).name:
+                    assert short_done.wait(10), "короткий файл ждет длинный"
                 finished.append(Path(path).name)
+                short_done.set()
                 return super().transcribe(path)
 
-        batch = Batch(Timed(), tmp_path / "out", ["txt"], workers=2, **quiet())
-        arrivals = iter([lambda: touch(folder / "short.wav"), lambda: time.sleep(0.1)])
+        batch = Batch(LongWaitsForShort(), tmp_path / "out", ["txt"], workers=2, **quiet())
+        arrivals = iter([lambda: touch(folder / "short.wav"), lambda: None])
         report = watch(
             batch,
             [folder],
@@ -845,15 +873,18 @@ class TestWatch:
         folder = tmp_path / "in"
         touch(folder / "a.wav")
         messages = []
+        transcriber = HeldTranscriber()
         batch = Batch(
-            FakeTranscriber(delay=0.2), tmp_path / "out", ["txt"], **quiet(log=messages.append)
+            transcriber, tmp_path / "out", ["txt"], **quiet(log=transcriber.log_to(messages))
         )
-
-        def interrupt(seconds):
-            raise KeyboardInterrupt
-
         with pytest.raises(KeyboardInterrupt):
-            watch(batch, [folder], min_age=0, sleep=interrupt, clock=later)
+            watch(
+                batch,
+                [folder],
+                min_age=0,
+                sleep=lambda seconds: transcriber.interrupt(),
+                clock=later,
+            )
         assert (tmp_path / "out" / "a.txt").exists()
         assert (
             "Прерывание: дожидаюсь файлов в работе (1), Ctrl+C еще раз - выйти сразу" in messages
