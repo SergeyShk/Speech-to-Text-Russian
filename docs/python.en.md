@@ -12,7 +12,7 @@
 | `model` | str | `"gigaam-v4-e2e-rnnt"` | onnx-asr [model](models.md) name |
 | `quantization` | str | `"auto"` | Weight quantization: `"auto"` - [by device](models.md#quantization), `"int8"`, `"fp16"`; `None` - original weights |
 | `model_dir` | str | `None` | Folder with model files; `None` - the Hugging Face cache |
-| `providers` | list[str] | `None` | ONNX Runtime providers by priority; `None` - the available ones except CoreML and TensorRT |
+| `providers` | list[str \| tuple] | `None` | ONNX Runtime providers by priority, options are allowed: `("CUDAExecutionProvider", {"device_id": 1})`; `None` - the available ones except CoreML and TensorRT |
 | `vad` | VadOptions | `None` | [Speech detection](models.md#vad) parameters |
 | `split_channels` | bool | `True` | Recognize channels separately; `False` - mix them into one |
 | `ffmpeg` | str | `None` | Path to ffmpeg; `None` - search in `PATH` and `imageio-ffmpeg` |
@@ -76,7 +76,7 @@ Segment(start=0.962, end=9.47, text='Наталья, благодарю вас �
 | Parameter | Type | Default | Description |
 | :-------- | :--- | :------ | :---------- |
 | `threshold` | float | `0.7` | Voice merging threshold: the higher it is, the more readily they merge |
-| `providers` | list[str] | `None` | ONNX Runtime providers; `None` - the CPU |
+| `providers` | list[str \| tuple] | `None` | ONNX Runtime providers; `None` - the CPU |
 
 `diarize(samples, sample_rate, speakers=None, *, speech=None, should_stop=None, on_warning=None)` takes a one-dimensional float32 sample array and returns a list of `Turn` ordered by start time: `start` and `end` in seconds, `speaker` - a number from one. Turns of different people can overlap. `speech` holds the spans of actual speech in seconds: a voice matters the more of it they contain, so music does not take a person's place; `Transcriber` passes the recognized segments here. To recognize with your own threshold, set `transcriber.diarizer = Diarizer(threshold=0.9)` and call it with `diarize=True`.
 
