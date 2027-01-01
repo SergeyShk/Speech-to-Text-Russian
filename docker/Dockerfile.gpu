@@ -27,7 +27,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     && uv pip uninstall --python /opt/venv/bin/python onnxruntime \
     && uv pip install --python /opt/venv/bin/python "onnxruntime-gpu==$version"
 
-# onnxruntime-gpu 1.31 собран под CUDA 13 и cuDNN 9
+# onnxruntime-gpu 1.31 и новее собран под CUDA 13 и cuDNN 9
 FROM nvidia/cuda:13.0.3-cudnn-runtime-ubuntu24.04
 ARG MODEL=gigaam-v4-e2e-rnnt
 ENV PATH=/opt/venv/bin:$PATH \
