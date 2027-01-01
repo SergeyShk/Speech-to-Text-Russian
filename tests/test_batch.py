@@ -49,10 +49,12 @@ class HeldTranscriber(FakeTranscriber):
         self.release = threading.Event()
 
     def transcribe(self, path):
+        # Вызов записывается до ожидания: проверки видят и начатые, но не отпущенные файлы
+        transcript = super().transcribe(path)
         if Path(path).name != "f0.wav":
             self.started.set()
             assert self.release.wait(10), "файл не дождался release"
-        return super().transcribe(path)
+        return transcript
 
     def interrupt(self):
         assert self.started.wait(10), "файл не начал распознаваться"
