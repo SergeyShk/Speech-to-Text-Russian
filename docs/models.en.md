@@ -44,7 +44,7 @@ The model, device and speech detection parameters are shared by the `transcribe`
 
 By default (`auto`) the weights depend on the device. On a CPU, CoreML and DirectML these are int8: about four times smaller than the original ones and usually faster on a CPU. On an NVIDIA GPU int8 weights are several times slower, so `gigaam-v4-*` models are loaded in fp16 and the others with the original weights. fp16 weights are half the size of the original ones, and not every model has them.
 
-`--quantization none` takes the original weights; a [quality evaluation](evaluation.md) with both values shows the difference on your recordings. If a model has no int8 weights, the original ones are loaded with a warning.
+`--quantization none` takes the original weights; a [quality evaluation](evaluation.md) with both values shows the difference on your recordings. If the model or the `--model-dir` folder has no int8 weights, the original ones are loaded with a warning.
 
 ## Model files on disk { #local }
 

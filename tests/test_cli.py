@@ -502,6 +502,7 @@ class TestEvaluate:
         assert speed.endswith("x")
         assert "Записей в разметке: 2" in captured.err
         assert "Загрузка модели gigaam-v4-e2e-rnnt..." in captured.err
+        assert "Модель загружена, веса: int8\n" in captured.err
         assert f"[gigaam-v4-e2e-rnnt 2/2] {manifest.parent / 'b.wav'}: WER 33.3 %" in captured.err
 
     def test_several_models(self, fake, manifest, capsys):
@@ -741,6 +742,7 @@ class TestServe:
         }
         err = capsys.readouterr().err
         assert "Загрузка модели gigaam-v4-e2e-rnnt..." in err
+        assert "Модель загружена, веса: int8\n" in err
         assert (
             "Веб-интерфейс: http://127.0.0.1:8000, описание API: http://127.0.0.1:8000/docs" in err
         )

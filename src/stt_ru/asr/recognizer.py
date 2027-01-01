@@ -143,6 +143,8 @@ def is_unavailable(error: BaseException | None) -> bool:
     Вывод:
         bool: True, если среди причин ошибки есть сбой сети или нехватка файлов в кэше
     """
+    # TransportError - общий предок сетевых ошибок httpx и httpx2, а какая из них установлена,
+    # зависит от версии huggingface_hub. hf_xet сообщает об обрыве обычным RuntimeError
     network = (
         LocalEntryNotFoundError,
         ConnectionError,
@@ -151,7 +153,10 @@ def is_unavailable(error: BaseException | None) -> bool:
         ssl.SSLError,
     )
     while error is not None:
-        if isinstance(error, network):
+        names = [cls.__name__ for cls in type(error).__mro__]
+        if isinstance(error, network) or "TransportError" in names:
+            return True
+        if isinstance(error, RuntimeError) and "CAS Client Error" in str(error):
             return True
         cause = error.__cause__
         # Сетевая библиотека может оставить системную ошибку только в контексте. Но там же
@@ -232,6 +237,8 @@ class Recognizer:
         ]
         if quantization == DEFAULT_QUANTIZATION:
             quantization = choose_quantization(model, self._providers)
+        elif quantization is None and model in ONLY_INT8:
+            quantization = "int8"
         self.quantization = quantization
         self._options = rt.SessionOptions()
         # Без этого ONNX Runtime пишет в stderr предупреждения о разбиении графа по провайдерам
@@ -270,41 +277,44 @@ class Recognizer:
         return asr, silero
 
     def _hint(self, error: Exception) -> str:
-        missing = isinstance(error, ModelFileNotFoundError)
-        if self._model_dir is not None:
-            if not missing:
+        if is_unavailable(error):
+            if self._model_dir is not None:
                 return ""
+            return ". Если в кэше есть веса с другой квантизацией, укажите ее"
+        if not isinstance(error, ModelFileNotFoundError):
+            return ""
+        if self._model_dir is not None:
             return (
                 ". Проверьте модель и квантизацию; если загрузка в каталог прервалась, удалите его"
             )
-        if is_unavailable(error):
-            return ". Если в кэше есть веса с другой квантизацией, укажите ее"
-        if missing:
-            return ". Таких весов у модели нет, или в кэше не все ее файлы и нужна сеть"
-        return ""
+        return ". Таких весов у модели нет, или в кэше не все ее файлы и нужна сеть"
 
     def _load_weights(self, quantization: str | None) -> TextResultsAsrAdapter:
         if quantization != "int8":
             return self._load(quantization)
         if self.model in WITHOUT_INT8:
-            self._use_original()
+            self._use_original(f"У модели {self.model}")
             return self._load(None)
         try:
             return self._load(quantization)
         except ModelFileNotFoundError as error:
             # Без сети неизвестно, есть ли у модели int8
-            if is_unavailable(error) or self._local:
+            if is_unavailable(error):
                 raise
+            self.quantization = None
             try:
                 asr = self._load_original()
             except ModelFileNotFoundError:
                 # Исходных весов тоже нет: дело не в int8, а в неполном кэше
+                self.quantization = quantization
                 raise error from None
-        self._use_original()
+        self._use_original(
+            f"В каталоге {self._model_dir}" if self._local else f"У модели {self.model}"
+        )
         return asr
 
     def _load_original(self) -> TextResultsAsrAdapter:
-        if self._model_dir is not None:
+        if self._model_dir is not None and not self._local:
             # Каталог уже создан попыткой загрузить int8, и onnx-asr больше не скачивал бы в него
             create_asr_resolver(
                 self.model,
@@ -314,10 +324,8 @@ class Recognizer:
             ).resolve_model()
         return self._load(None)
 
-    def _use_original(self) -> None:
-        warnings.warn(
-            f"У модели {self.model} нет весов int8, загружаются исходные веса", stacklevel=5
-        )
+    def _use_original(self, place: str) -> None:
+        warnings.warn(f"{place} нет весов int8, загружаются исходные веса", stacklevel=5)
         self.quantization = None
 
     def _load(self, quantization: str | None) -> TextResultsAsrAdapter:

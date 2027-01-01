@@ -8,7 +8,7 @@
 
 ## Окружение разработки
 
-Проект использует [uv](https://docs.astral.sh/uv/) для управления зависимостями и [ruff](https://docs.astral.sh/ruff/) для линтинга и форматирования. Требуется Python 3.11 или новее.
+Проект использует [uv](https://docs.astral.sh/uv/) для управления зависимостями и [ruff](https://docs.astral.sh/ruff/) для линтинга и форматирования. Для разработки нужен Python 3.11.5 или новее.
 
 ```bash
 git clone https://github.com/SergeyShk/Speech-to-Text-Russian.git

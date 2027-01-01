@@ -208,6 +208,15 @@ def test_explicit_quantization_on_gpu(fake, quantization):
     assert asr.quantization == kwargs["quantization"] == quantization
 
 
+def test_only_int8(fake):
+    """onnx-asr вместо исходных весов загружает int8, если других у модели нет"""
+    _, loads = fake
+    asr = Recognizer("oruk/orukeet", quantization=None, providers=["CUDAExecutionProvider"])
+    ((_, _, kwargs),) = loads["model"]
+    assert asr.quantization == kwargs["quantization"] == "int8"
+    assert asr._batch_size == 1
+
+
 def test_quantization_fallback(fake, monkeypatch):
     _, loads = fake
     load = recognizer.onnx_asr.load_model
@@ -267,6 +276,24 @@ def test_quantization_fallback_to_new_directory(fake, monkeypatch, tmp_path):
     assert downloads == [
         ("org/model", {"local_dir": directory, "revision": None, "offline": False})
     ]
+    with pytest.warns(UserWarning, match=f"В каталоге {re.escape(str(directory))} нет весов int8"):
+        asr = Recognizer("org/model", model_dir=directory, providers=["CPUExecutionProvider"])
+    assert asr.quantization is None
+    assert len(downloads) == 1
+
+
+def test_broken_original_weights(fake, monkeypatch, recwarn):
+    """Не загрузились исходные веса: об int8, которых у модели нет, ошибка не говорит"""
+
+    def load_model(model, path=None, **kwargs):
+        if kwargs["quantization"] == "int8":
+            raise ModelFileNotFoundError("model?int8.onnx", "/cache")
+        raise BrokenModelFileError("Protobuf parsing failed.")
+
+    monkeypatch.setattr(recognizer.onnx_asr, "load_model", load_model)
+    with pytest.raises(ModelError, match=r"модель org/model: Protobuf parsing failed$"):
+        Recognizer("org/model", providers=["CPUExecutionProvider"])
+    assert not recwarn.list
 
 
 def test_incomplete_cache(fake, monkeypatch, recwarn):
@@ -503,14 +530,46 @@ def test_network_error(monkeypatch, cause, hidden):
         Recognizer(quantization="fp16")
 
 
-def test_network_error_with_model_dir(monkeypatch, tmp_path):
-    """О весах в кэше при загрузке в каталог не говорится"""
+class TransportError(Exception):
+    """Общий предок сетевых ошибок httpx"""
+
+
+class RemoteProtocolError(TransportError):
+    pass
+
+
+@pytest.mark.parametrize(
+    ("error", "network"),
+    [
+        (RemoteProtocolError("Server disconnected"), True),
+        (RuntimeError("Task error: CAS Client Error: error sending request"), True),
+        (RuntimeError("Task error: No space left on device"), False),
+    ],
+)
+def test_interrupted_download(monkeypatch, error, network):
+    """При обрыве посреди загрузки системной ошибки среди причин нет"""
 
     def load_model(model, path=None, **kwargs):
-        raise ConnectionResetError("обрыв")
+        raise error
 
     monkeypatch.setattr(recognizer.onnx_asr, "load_model", load_model)
-    with pytest.raises(ModelError, match=r"скачать их не удалось: обрыв$"):
+    with pytest.raises(ModelError) as raised:
+        Recognizer(quantization="fp16")
+    assert ("скачать их не удалось" in str(raised.value)) is network
+    assert ("Если в кэше есть веса с другой квантизацией" in str(raised.value)) is network
+
+
+@pytest.mark.parametrize(
+    ("error", "text"), [(ConnectionResetError("обрыв"), "обрыв"), (None, "сеть недоступна")]
+)
+def test_network_error_with_model_dir(monkeypatch, tmp_path, error, text):
+    """Ни о весах в кэше, ни о повторной загрузке каталога при сбое сети не говорится"""
+
+    def load_model(model, path=None, **kwargs):
+        raise error or unavailable()
+
+    monkeypatch.setattr(recognizer.onnx_asr, "load_model", load_model)
+    with pytest.raises(ModelError, match=rf"скачать их не удалось: {text}$"):
         Recognizer(model_dir=tmp_path / "new")
 
 
