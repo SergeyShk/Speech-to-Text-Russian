@@ -48,7 +48,7 @@ By default (`auto`) the weights depend on the device. On a CPU, CoreML and Direc
 
 ## Model files on disk { #local }
 
-`--model-dir` (the `model_dir` argument) takes the recognition model files from a folder: for example, a model downloaded by hand. If the folder does not exist, the model is downloaded into it. The folder must hold the weights that `--quantization auto` chooses for the device; otherwise set the quantization explicitly. Silero VAD is still taken from the Hugging Face cache, so on a computer without internet it is simpler to copy the whole cache and point `HF_HOME` to it (see [Installation](installation.md#models)).
+`--model-dir` (the `model_dir` argument) takes the recognition model files from a folder: for example, a model downloaded by hand. If the folder does not exist, the model is downloaded into it. If the folder holds weights other than the ones `--quantization auto` chooses for the device, set the quantization explicitly; the original weights are loaded instead of int8 even without it. Silero VAD is still taken from the Hugging Face cache, so on a computer without internet it is simpler to copy the whole cache and point `HF_HOME` to it (see [Installation](installation.md#models)).
 
 ``` bash
 stt-ru transcribe call.wav -m gigaam-v4-e2e-rnnt --model-dir /models/gigaam-v4-e2e-rnnt

@@ -1,5 +1,6 @@
 import re
 import socket
+import ssl
 
 import numpy as np
 import pytest
@@ -513,7 +514,13 @@ class WrappedNetworkError(Exception):
 
 
 @pytest.mark.parametrize(
-    "cause", [ConnectionRefusedError(61, "Connection refused"), socket.gaierror(-3, "DNS")]
+    "cause",
+    [
+        ConnectionRefusedError(61, "Connection refused"),
+        socket.gaierror(-3, "DNS"),
+        TimeoutError("timed out"),
+        ssl.SSLError("certificate verify failed"),
+    ],
 )
 @pytest.mark.parametrize("hidden", [False, True])
 def test_network_error(monkeypatch, cause, hidden):
