@@ -3869,7 +3869,7 @@ wheels = [
 
 [[package]]
 name = "stt-ru"
-version = "0.5.0.dev3"
+version = "0.5.0.dev4"
 source = { editable = "." }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -3898,12 +3898,12 @@ dev = [
     { name = "httpx" },
     { name = "imageio-ffmpeg" },
     { name = "jiwer" },
-    { name = "mkdocs" },
-    { name = "mkdocs-material" },
-    { name = "mkdocs-static-i18n" },
+    { name = "mkdocs", marker = "python_full_version >= '3.11.5'" },
+    { name = "mkdocs-material", marker = "python_full_version >= '3.11.5'" },
+    { name = "mkdocs-static-i18n", marker = "python_full_version >= '3.11.5'" },
     { name = "mypy" },
     { name = "pre-commit" },
-    { name = "pymdown-extensions" },
+    { name = "pymdown-extensions", marker = "python_full_version >= '3.11.5'" },
     { name = "pysubs2", version = "1.8.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "pysubs2", version = "1.9.1", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pytest" },
@@ -3914,10 +3914,10 @@ dev = [
     { name = "uvicorn" },
 ]
 docs = [
-    { name = "mkdocs" },
-    { name = "mkdocs-material" },
-    { name = "mkdocs-static-i18n" },
-    { name = "pymdown-extensions" },
+    { name = "mkdocs", marker = "python_full_version >= '3.11.5'" },
+    { name = "mkdocs-material", marker = "python_full_version >= '3.11.5'" },
+    { name = "mkdocs-static-i18n", marker = "python_full_version >= '3.11.5'" },
+    { name = "pymdown-extensions", marker = "python_full_version >= '3.11.5'" },
 ]
 lint = [
     { name = "mypy" },
@@ -3950,6 +3950,8 @@ test = [
 ]
 
 [package.group-requires-python]
+dev = ">=3.11.5"
+docs = ">=3.11.5"
 notebooks = ">=3.11.5"
 
 [package.metadata]
@@ -3972,12 +3974,12 @@ dev = [
     { name = "httpx", specifier = ">=0.27" },
     { name = "imageio-ffmpeg", specifier = ">=0.6" },
     { name = "jiwer", specifier = ">=3.0.3" },
-    { name = "mkdocs", specifier = ">=1.6" },
-    { name = "mkdocs-material", specifier = ">=9.5" },
-    { name = "mkdocs-static-i18n", specifier = ">=1.2" },
+    { name = "mkdocs", marker = "python_full_version >= '3.11.5'", specifier = ">=1.6" },
+    { name = "mkdocs-material", marker = "python_full_version >= '3.11.5'", specifier = ">=9.5" },
+    { name = "mkdocs-static-i18n", marker = "python_full_version >= '3.11.5'", specifier = ">=1.2" },
     { name = "mypy", specifier = ">=1.14" },
     { name = "pre-commit", specifier = ">=4.0" },
-    { name = "pymdown-extensions", specifier = ">=10.0" },
+    { name = "pymdown-extensions", marker = "python_full_version >= '3.11.5'", specifier = ">=10.0" },
     { name = "pysubs2", specifier = ">=1.7" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "pytest-cov", specifier = ">=6.0" },
@@ -3987,10 +3989,10 @@ dev = [
     { name = "uvicorn", specifier = ">=0.30" },
 ]
 docs = [
-    { name = "mkdocs", specifier = ">=1.6" },
-    { name = "mkdocs-material", specifier = ">=9.5" },
-    { name = "mkdocs-static-i18n", specifier = ">=1.2" },
-    { name = "pymdown-extensions", specifier = ">=10.0" },
+    { name = "mkdocs", marker = "python_full_version >= '3.11.5'", specifier = ">=1.6" },
+    { name = "mkdocs-material", marker = "python_full_version >= '3.11.5'", specifier = ">=9.5" },
+    { name = "mkdocs-static-i18n", marker = "python_full_version >= '3.11.5'", specifier = ">=1.2" },
+    { name = "pymdown-extensions", marker = "python_full_version >= '3.11.5'", specifier = ">=10.0" },
 ]
 lint = [
     { name = "mypy", specifier = ">=1.14" },

@@ -40,7 +40,7 @@ Commands in the container run as the user with uid 1000. To write results (`-o`,
 
 ## Other models { #models }
 
-Other models are downloaded on the first run to `/opt/huggingface` inside the container and disappear with it. To avoid downloading them again after the container is recreated, mount a named volume to `/opt/huggingface`: on the first mount Docker copies the model from the image into it. The volume keeps its files after the image is updated; if the default model changes in a new version, it is downloaded into the volume. The volume hides the models of the image: in a volume from a previous version the speaker separation models are downloaded on first use, and without network such jobs fail.
+Other models are downloaded on the first run to `/opt/huggingface` inside the container and disappear with it. To avoid downloading them again after the container is recreated, mount a named volume to `/opt/huggingface`: on the first mount Docker copies the model from the image into it. The volume keeps its files after the image is updated and hides the models of the image. If a new version needs other files - of the default model, speech detection or speaker separation - they are downloaded into the volume, and without network the container or the job fails.
 
 ``` bash
 docker run -d -p 8000:8000 -e STT_RU_TOKEN=my-secret-token -v stt-models:/opt/huggingface ghcr.io/sergeyshk/stt-ru serve --host 0.0.0.0 -m t-tech/t-one
@@ -77,6 +77,8 @@ docker compose -f docker/compose.yaml -f docker/compose.gpu.yaml up -d
 ```
 
 The model in the image has fp16 weights for the GPU; without a GPU the image recognizes speech on the CPU with the same weights, slower than the CPU image. With `--device cpu` and no network, add `--quantization fp16`: the image has no int8 weights.
+
+If the container has no network, set `-e HF_HUB_OFFLINE=1`: it reports missing model files at once, without trying to download them.
 
 ## Building an image
 

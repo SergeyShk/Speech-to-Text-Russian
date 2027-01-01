@@ -44,11 +44,11 @@ The model, device and speech detection parameters are shared by the `transcribe`
 
 By default (`auto`) the weights depend on the device. On a CPU, CoreML and DirectML these are int8: about four times smaller than the original ones and usually faster on a CPU. On an NVIDIA GPU int8 weights are several times slower, so `gigaam-v4-*` models are loaded in fp16 and the others with the original weights. fp16 weights are half the size of the original ones, and not every model has them.
 
-`--quantization none` takes the original weights; a [quality evaluation](evaluation.md) with both values shows the difference on your recordings. If a model has no int8 weights, the original ones are loaded with a warning.
+`--quantization none` takes the original weights; a [quality evaluation](evaluation.md) with both values shows the difference on your recordings. If the model or the `--model-dir` folder has no int8 weights, the original ones are loaded with a warning.
 
 ## Model files on disk { #local }
 
-`--model-dir` (the `model_dir` argument) takes the recognition model files from a folder: for example, a model downloaded by hand. If the folder does not exist, the model is downloaded into it. The folder must hold the weights that `--quantization auto` chooses for the device; otherwise set the quantization explicitly. Silero VAD is still taken from the Hugging Face cache, so on a computer without internet it is simpler to copy the whole cache and point `HF_HOME` to it (see [Installation](installation.md#models)).
+`--model-dir` (the `model_dir` argument) takes the recognition model files from a folder: for example, a model downloaded by hand. If the folder does not exist, the model is downloaded into it. If the folder holds weights other than the ones `--quantization auto` chooses for the device, set the quantization explicitly; the original weights are loaded instead of int8 even without it. Silero VAD is still taken from the Hugging Face cache, so on a computer without internet it is simpler to copy the whole cache and point `HF_HOME` to it (see [Installation](installation.md#models)).
 
 ``` bash
 stt-ru transcribe call.wav -m gigaam-v4-e2e-rnnt --model-dir /models/gigaam-v4-e2e-rnnt
@@ -72,18 +72,20 @@ The CAM++ model card says Apache-2.0, while the [WeSpeaker authors](https://gith
 !!! info ""
     **stt_ru.vad.VadOptions**
 
-Before recognition the recording is cut into speech segments: the models accept segments of at most 20-30 s. Speech is detected by [Silero VAD](https://github.com/snakers4/silero-vad), and the defaults are those of Silero VAD and onnx-asr.
+Before recognition the recording is cut into speech segments: many models accept segments of at most 20-30 s. Speech is detected by [Silero VAD](https://github.com/snakers4/silero-vad), and the defaults are those of Silero VAD and onnx-asr.
 
 | Command parameter | `VadOptions` field | Default | Description |
 | :---------------- | :----------------- | :------ | :---------- |
 | `--vad-threshold` | `threshold` | `0.5` | Speech probability that starts a segment, from 0 to 1 |
 | - | `neg_threshold` | `threshold - 0.15` | Probability below which a segment ends |
-| `--min-speech-ms` | `min_speech_duration_ms` | `250` | Shortest segment, ms: shorter ones are dropped |
+| `--min-speech-ms` | `min_speech_duration_ms` | `250` | Shortest segment including the padding, ms: shorter ones are dropped |
 | `--max-speech-s` | `max_speech_duration_s` | `20` | Longest segment, s: longer ones are cut |
 | `--min-silence-ms` | `min_silence_duration_ms` | `100` | Shortest pause that separates segments, ms |
 | `--speech-pad-ms` | `speech_pad_ms` | `30` | Padding at the segment edges, ms |
 
 *   A noisy recording gives segments of noise - raise `--vad-threshold`, for example to 0.6.
+*   Part of the speech in a noisy recording is lost - increase `--min-silence-ms`, for example to 500.
+*   Next to music, such as hold music in a call, the model can write a lone «Да.», «Угу.» or «Ну.» that nobody said. Check such segments by ear.
 *   The model misses quiet speech - lower the threshold to 0.35-0.4.
 *   Utterances are split into segments that are too short - increase `--min-silence-ms`, for example to 300: segments become longer and subtitles less frequent.
 *   `max_speech_duration_s` must be at least one second longer than two `speech_pad_ms`.

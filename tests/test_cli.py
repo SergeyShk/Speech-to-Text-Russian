@@ -30,7 +30,8 @@ class FakeTranscriber:
     def __init__(self, model, **kwargs):
         self.model = model
         self.kwargs = kwargs
-        self.recognizer = SimpleNamespace(model=model)
+        quantization = "int8" if kwargs["quantization"] == "auto" else kwargs["quantization"]
+        self.recognizer = SimpleNamespace(model=model, quantization=quantization)
         FakeTranscriber.instances.append(self)
 
     def transcribe(self, path):
@@ -100,7 +101,12 @@ class TestPrint:
         captured = capsys.readouterr()
         assert captured.out == "Канал 0: Текст a.\nКанал 1: Ответ.\n"
         assert "Загрузка модели gigaam-v4-e2e-rnnt..." in captured.err
+        assert "Модель загружена, веса: int8\n" in captured.err
         assert "Готово" not in captured.err
+
+    def test_original_weights(self, fake, files, capsys):
+        main(["transcribe", str(files / "a.wav"), "--quantization", "none"])
+        assert "Модель загружена, веса: исходные\n" in capsys.readouterr().err
 
     def test_quiet(self, fake, files, capsys):
         main(["transcribe", str(files / "a.wav"), "-q"])
@@ -496,6 +502,7 @@ class TestEvaluate:
         assert speed.endswith("x")
         assert "Записей в разметке: 2" in captured.err
         assert "Загрузка модели gigaam-v4-e2e-rnnt..." in captured.err
+        assert "Модель загружена, веса: int8\n" in captured.err
         assert f"[gigaam-v4-e2e-rnnt 2/2] {manifest.parent / 'b.wav'}: WER 33.3 %" in captured.err
 
     def test_several_models(self, fake, manifest, capsys):
@@ -528,6 +535,7 @@ class TestEvaluate:
         assert document["manifest"] == str(manifest)
         (model,) = document["models"]
         assert (model["model"], model["wer"], model["files"]) == ("gigaam-v4-e2e-rnnt", 0.2, 2)
+        assert model["quantization"] == "int8"
         assert [result["hypothesis"] for result in model["results"]] == [
             "Текст a.",
             "Текст b. Ответ.",
@@ -734,6 +742,7 @@ class TestServe:
         }
         err = capsys.readouterr().err
         assert "Загрузка модели gigaam-v4-e2e-rnnt..." in err
+        assert "Модель загружена, веса: int8\n" in err
         assert (
             "Веб-интерфейс: http://127.0.0.1:8000, описание API: http://127.0.0.1:8000/docs" in err
         )

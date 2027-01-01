@@ -35,6 +35,8 @@ Or with [uv](https://docs.astral.sh/uv/):
 uv add "stt-ru[ffmpeg]"
 ```
 
+If uv picks Python 3.15, choose the version explicitly: `uv init --python 3.14` for a new project, `uvx --python 3.14 stt-ru` to run without installing.
+
 !!! tip "ffmpeg"
     WAV, FLAC, OGG (including Opus), MP3, AIFF, AU, CAF and W64 are read by the soundfile library. M4A, AAC, AMR, WMA, the sound of videos, recordings with a sample rate the model does not accept and files without the recording length in the header need ffmpeg. stt-ru looks for it in `PATH`, then in the `imageio-ffmpeg` package from the `ffmpeg` extra; the path can be set with `--ffmpeg`. If ffmpeg is needed but not found, the file is not transcribed and the message says what to install.
 
@@ -46,7 +48,7 @@ A model is downloaded from Hugging Face on the first transcription and kept in i
 export HF_HOME=/data/models
 ```
 
-A model from the cache works without network. For a computer without internet, copy the whole cache folder to it - it holds both the model and Silero VAD - and point `HF_HOME` to it (see also [Models](models.md#local)). To have the speaker separation models in the cache too, run a transcription with `--diarize` once before copying. The weights in the cache must suit the device that will do the recognition: for an NVIDIA GPU, download them on a computer without a GPU with `--quantization fp16` (`none` for models other than `gigaam-v4-*`), and use a cache with int8 weights on a GPU with `--quantization int8`. After updating stt-ru, copy the cache again: the new version may need other model files.
+A model from the cache works without network. For a computer without internet, copy the whole cache folder to it - it holds both the model and Silero VAD - and point `HF_HOME` to it (see also [Models](models.md#local)). To have the speaker separation models in the cache too, run a transcription with `--diarize` once before copying. On the computer without internet, set `HF_HUB_OFFLINE=1`: missing files are then reported at once, without trying to download them. The weights in the cache must suit the device that will do the recognition: for an NVIDIA GPU, download them on a computer without a GPU with `--quantization fp16` (`none` for models other than `gigaam-v4-*`), and use a cache with int8 weights on a GPU with `--quantization int8`. After updating stt-ru, copy the cache again: the new version may need other model files.
 
 stt-ru turns off ONNX Runtime telemetry: no device ID is saved and no device information is sent anywhere. If your own program imports `onnxruntime` before `stt_ru`, set `ORT_DISABLE_TELEMETRY=1` yourself.
 
@@ -63,10 +65,12 @@ By default the model runs on the CPU with the `onnxruntime` package. For other d
 Replacing it for an NVIDIA GPU:
 
 ``` bash
-pip show onnxruntime | grep Version    # the version, for example 1.31.0
+pip show onnxruntime | grep Version    # the version, for example 1.32.0
 pip uninstall -y onnxruntime
-pip install onnxruntime-gpu==1.31.0
+pip install onnxruntime-gpu==1.32.0
 ```
+
+The `nemo-parakeet-tdt-0.6b-v3` and `onnx-community/whisper-large-v3-turbo` models on an NVIDIA GPU need ONNX Runtime 1.32 or newer.
 
 Installing or updating stt-ru and its extras (`pip install "stt-ru[service]"`, `pip install -U stt-ru`) installs `onnxruntime` over the GPU build again, and recognition silently falls back to the CPU. Install the extras before the replacement and repeat the replacement after every update.
 

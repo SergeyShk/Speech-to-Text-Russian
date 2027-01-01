@@ -64,7 +64,7 @@ stt-ru transcribe call.wav --mono --speakers 2    # channels mixed, exactly two 
 *   Different channels of a stereo recording already separate speakers: for them `--diarize` only prints a warning. To separate speakers in a mixed recording, use `--mono`. A stereo recording of one source (a podcast, for example) and a recording with an empty second channel are separated as usual.
 *   Existing results are not recalculated: to separate speakers in files already transcribed, use `--overwrite`.
 *   Models without word times (Whisper) give a whole segment to whoever speaks longest in it.
-*   Transcription with `--diarize` takes about one and a half to two times longer. The models it needs are on the [Models](models.md#diarization) page.
+*   On a CPU transcription with `--diarize` takes about one and a half to two times longer; on an NVIDIA GPU the difference is bigger, since speakers are separated on the CPU. The models it needs are on the [Models](models.md#diarization) page.
 
 Long turns of 2-4 people in a clean recording separate best, even at a low bitrate. Phone arguments, turns shorter than 1-2 s, strong noise and echo separate worse. Short "uh-huh" and "yes" over someone else's speech usually go to the main speaker. In a radio show with calls, «Говорящий N» is not necessarily one person: different callers can get one number, and jingles and ads the host's number.
 
@@ -88,6 +88,7 @@ Progress goes to stderr and the console result to stdout (the messages are in Ru
 
 ``` text
 Загрузка модели gigaam-v4-e2e-rnnt...
+Модель загружена, веса: int8
 [1/2] calls/a.wav: фрагментов 5, 15.8 с записи за 0.3 с
 [2/2] calls/b.wav: ошибка - ffmpeg не прочитал файл calls/b.wav: Error opening input: Invalid data found when processing input
 Готово: распознано 1 из 2, пропущено 0, с ошибкой 1

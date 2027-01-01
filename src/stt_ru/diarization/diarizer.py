@@ -9,7 +9,13 @@ from onnx_asr.manager import Manager
 from onnx_asr.model_specs import create_se_resolver, create_vad_resolver
 from onnx_asr.utils import SampleRates
 
-from ..asr.recognizer import CPU_PROVIDER, SAMPLE_RATES, hub_error, stdout_to_stderr
+from ..asr.recognizer import (
+    CPU_PROVIDER,
+    SAMPLE_RATES,
+    Provider,
+    load_failure,
+    stdout_to_stderr,
+)
 from ..audio.loader import Samples
 from ..exceptions import AudioError, ModelError, ParameterError, StoppedError
 from .clustering import DEFAULT_THRESHOLD, check_speakers, cluster
@@ -69,7 +75,7 @@ class Diarizer:
     Аргументы:
         threshold (float): Порог кластеризации: чем больше, тем охотнее голоса сливаются
             (см. cluster)
-        providers (list[str]): Провайдеры ONNX Runtime; None - процессор
+        providers (list[str | tuple[str, dict]]): Провайдеры ONNX Runtime; None - процессор
 
     Исключения:
         ModelError: Если модели не удалось загрузить
@@ -83,7 +89,10 @@ class Diarizer:
     """
 
     def __init__(
-        self, *, threshold: float = DEFAULT_THRESHOLD, providers: Sequence[str] | None = None
+        self,
+        *,
+        threshold: float = DEFAULT_THRESHOLD,
+        providers: Sequence[Provider] | None = None,
     ) -> None:
         if not math.isfinite(threshold) or threshold <= 0:
             raise ParameterError(f"threshold должен быть положительным числом: {threshold}")
@@ -92,6 +101,10 @@ class Diarizer:
         chosen = [CPU_PROVIDER] if providers is None else list(providers)
         options = rt.SessionOptions()
         options.log_severity_level = 3
+        # ONNX Runtime 1.22-1.27, оптимизируя граф CAM++, портит отпечатки
+        plain = rt.SessionOptions()
+        plain.log_severity_level = 3
+        plain.graph_optimization_level = rt.GraphOptimizationLevel.ORT_DISABLE_ALL
         try:
             embedding = create_se_resolver(EMBEDDING_MODEL, revision=EMBEDDING_REVISION)
             embedding.resolve_model()
@@ -100,7 +113,7 @@ class Diarizer:
             ).resolve_model()
             # ONNX Runtime печатает в stdout ошибку провайдера, а stdout - для результата
             with stdout_to_stderr():
-                self._embedder = Manager({"sess_options": options, "providers": chosen}).create_se(
+                self._embedder = Manager({"sess_options": plain, "providers": chosen}).create_se(
                     embedding
                 )
                 self._segmenter = rt.InferenceSession(
@@ -108,7 +121,7 @@ class Diarizer:
                 )
         except Exception as error:
             raise ModelError(
-                f"Не удалось загрузить модели диаризации: {hub_error(error) or error}"
+                f"Не удалось загрузить модели диаризации: {load_failure(error)}"
             ) from error
 
     def diarize(
