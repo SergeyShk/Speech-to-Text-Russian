@@ -70,7 +70,11 @@ pip uninstall -y onnxruntime
 pip install onnxruntime-gpu==1.32.0
 ```
 
-Моделям `nemo-parakeet-tdt-0.6b-v3` и `onnx-community/whisper-large-v3-turbo` на NVIDIA GPU нужен ONNX Runtime 1.32 или новее.
+У моделей `nemo-parakeet-tdt-0.6b-v3` и `onnx-community/whisper-large-v3-turbo` исходные веса лежат в отдельном файле, и сборка ONNX Runtime для NVIDIA GPU не загружает его из кэша Hugging Face. Такую модель скачайте в каталог, повторные запуски берут ее оттуда:
+
+``` bash
+stt-ru transcribe call.wav -m nemo-parakeet-tdt-0.6b-v3 --model-dir models/parakeet
+```
 
 Установка или обновление stt-ru и его дополнений (`pip install "stt-ru[service]"`, `pip install -U stt-ru`) снова ставит `onnxruntime` поверх GPU-сборки, и распознавание молча переходит на CPU. Ставьте дополнения до замены и повторяйте замену после каждого обновления.
 

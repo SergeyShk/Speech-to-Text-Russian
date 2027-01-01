@@ -246,11 +246,22 @@ def test_providers(monkeypatch, embedder, arguments, providers):
     assert seen["providers"] == embedder.providers == providers
 
 
-def test_embedder_graph_not_optimized(embedder):
-    """Оптимизация графа в ONNX Runtime 1.22-1.27 портит отпечатки"""
+@pytest.mark.parametrize(
+    ("version", "level"),
+    [
+        ("1.20.1", "ORT_ENABLE_ALL"),
+        ("1.21.0", "ORT_DISABLE_ALL"),
+        ("1.28.0", "ORT_DISABLE_ALL"),
+        ("1.29.0", "ORT_ENABLE_ALL"),
+        ("1.33.0.dev20270101001", "ORT_ENABLE_ALL"),
+    ],
+)
+def test_embedder_graph_optimization(monkeypatch, embedder, version, level):
+    """Оптимизация графа выключается только там, где портит отпечатки"""
+    monkeypatch.setattr(diarizer.rt, "__version__", version)
     Diarizer()
-    level = diarizer.rt.GraphOptimizationLevel.ORT_DISABLE_ALL
-    assert embedder.options.graph_optimization_level == level
+    expected = getattr(diarizer.rt.GraphOptimizationLevel, level)
+    assert embedder.options.graph_optimization_level == expected
 
 
 class TestSpeech:

@@ -24,6 +24,9 @@ EMBEDDING_MODEL = "Wespeaker/wespeaker-voxceleb-campplus-LM"
 EMBEDDING_REVISION = "c5e01c6fcffcce160861e7e79782828320192b5c"
 SEGMENTATION_MODEL = "onnx-community/pyannote-segmentation-3.0"
 SEGMENTATION_REVISION = "733a93b6473d019a773298e08cefa686894b1854"
+# В этих версиях ONNX Runtime оптимизация графа CAM++ портит отпечатки; в остальных она нужна:
+# на процессорах x86 без нее отпечатки считаются в полтора раза дольше
+BROKEN_OPTIMIZATION = ((1, 21), (1, 28))
 SAMPLE_RATE = 16000
 WINDOW = 10 * SAMPLE_RATE
 HOP = int(2.5 * SAMPLE_RATE)
@@ -101,10 +104,13 @@ class Diarizer:
         chosen = [CPU_PROVIDER] if providers is None else list(providers)
         options = rt.SessionOptions()
         options.log_severity_level = 3
-        # ONNX Runtime 1.22-1.27, оптимизируя граф CAM++, портит отпечатки
-        plain = rt.SessionOptions()
-        plain.log_severity_level = 3
-        plain.graph_optimization_level = rt.GraphOptimizationLevel.ORT_DISABLE_ALL
+        embedder_options = rt.SessionOptions()
+        embedder_options.log_severity_level = 3
+        major, minor = rt.__version__.split(".")[:2]
+        first, last = BROKEN_OPTIMIZATION
+        if first <= (int(major), int(minor)) <= last:
+            level = rt.GraphOptimizationLevel.ORT_DISABLE_ALL
+            embedder_options.graph_optimization_level = level
         try:
             embedding = create_se_resolver(EMBEDDING_MODEL, revision=EMBEDDING_REVISION)
             embedding.resolve_model()
@@ -113,9 +119,9 @@ class Diarizer:
             ).resolve_model()
             # ONNX Runtime печатает в stdout ошибку провайдера, а stdout - для результата
             with stdout_to_stderr():
-                self._embedder = Manager({"sess_options": plain, "providers": chosen}).create_se(
-                    embedding
-                )
+                self._embedder = Manager(
+                    {"sess_options": embedder_options, "providers": chosen}
+                ).create_se(embedding)
                 self._segmenter = rt.InferenceSession(
                     files["model"], sess_options=options, providers=chosen
                 )
