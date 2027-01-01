@@ -25,7 +25,7 @@ EMBEDDING_REVISION = "c5e01c6fcffcce160861e7e79782828320192b5c"
 SEGMENTATION_MODEL = "onnx-community/pyannote-segmentation-3.0"
 SEGMENTATION_REVISION = "733a93b6473d019a773298e08cefa686894b1854"
 # В этих версиях ONNX Runtime оптимизация графа CAM++ портит отпечатки; в остальных она нужна:
-# на процессорах x86 без нее отпечатки считаются в полтора раза дольше
+# на процессорах x86 без нее отпечатки считаются примерно на пятую часть дольше
 BROKEN_OPTIMIZATION = ((1, 21), (1, 28))
 SAMPLE_RATE = 16000
 WINDOW = 10 * SAMPLE_RATE
