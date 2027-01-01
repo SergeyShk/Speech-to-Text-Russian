@@ -6,7 +6,7 @@
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/SergeyShk/Speech-to-Text-Russian/blob/master/notebooks/01_quickstart.ipynb)
 
-[01_quickstart.ipynb](https://github.com/SergeyShk/Speech-to-Text-Russian/blob/master/notebooks/01_quickstart.ipynb) - стереозапись телефонного разговора от чтения файла до результата: `load_audio` и `Transcriber`, фрагменты по говорящим в таблице, форма волны по `Audio.peaks` с найденными фрагментами речи, все форматы результата через `save` и `render`, сведение каналов (`split_channels=False`), распознавание одного канала из памяти через `transcribe_audio` и та же работа командой `stt-ru transcribe`.
+[01_quickstart.ipynb](https://github.com/SergeyShk/Speech-to-Text-Russian/blob/master/notebooks/01_quickstart.ipynb) - стереозапись телефонного разговора от чтения файла до результата: `load_audio` и `Transcriber`, фрагменты по говорящим в таблице, форма волны по `Audio.peaks` с найденными фрагментами речи, все форматы результата через `save` и `render`, сведение каналов (`split_channels=False`), распознавание одного канала из памяти через `transcribe_audio`, русская и английская речь в одной записи и та же работа командой `stt-ru transcribe`.
 
 ## Аналитика звонка
 

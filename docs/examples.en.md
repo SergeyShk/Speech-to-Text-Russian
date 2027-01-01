@@ -6,7 +6,7 @@ Jupyter notebooks in the [notebooks/](https://github.com/SergeyShk/Speech-to-Tex
 
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/SergeyShk/Speech-to-Text-Russian/blob/master/notebooks/01_quickstart.ipynb)
 
-[01_quickstart.ipynb](https://github.com/SergeyShk/Speech-to-Text-Russian/blob/master/notebooks/01_quickstart.ipynb) - a stereo phone call from reading the file to the result: `load_audio` and `Transcriber`, segments by speaker in a table, a waveform from `Audio.peaks` with the detected speech segments, every output format via `save` and `render`, mixing the channels down (`split_channels=False`), transcribing a single channel from memory via `transcribe_audio`, and the same work with the `stt-ru transcribe` command.
+[01_quickstart.ipynb](https://github.com/SergeyShk/Speech-to-Text-Russian/blob/master/notebooks/01_quickstart.ipynb) - a stereo phone call from reading the file to the result: `load_audio` and `Transcriber`, segments by speaker in a table, a waveform from `Audio.peaks` with the detected speech segments, every output format via `save` and `render`, mixing the channels down (`split_channels=False`), transcribing a single channel from memory via `transcribe_audio`, Russian and English speech in one recording, and the same work with the `stt-ru transcribe` command.
 
 ## Call analytics
 
