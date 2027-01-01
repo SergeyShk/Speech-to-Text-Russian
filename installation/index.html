@@ -1055,6 +1055,7 @@
 <p>Или с помощью <a href="https://docs.astral.sh/uv/">uv</a>:</p>
 <div class="highlight"><pre><span></span><code>uv<span class="w"> </span>add<span class="w"> </span><span class="s2">"stt-ru[ffmpeg]"</span>
 </code></pre></div>
+<p>Если uv берет Python 3.15, выберите версию явно: <code>uv init --python 3.14</code> для нового проекта, <code>uvx --python 3.14 stt-ru</code> для запуска без установки.</p>
 <div class="admonition tip">
 <p class="admonition-title">ffmpeg</p>
 <p>WAV, FLAC, OGG (в том числе Opus), MP3, AIFF, AU, CAF и W64 читает библиотека soundfile. M4A, AAC, AMR, WMA, звуку из видео, записям с частотой, которую модель не принимает, и файлам без длины записи в заголовке нужен ffmpeg. stt-ru ищет его в <code>PATH</code>, затем в пакете <code>imageio-ffmpeg</code> из дополнения <code>ffmpeg</code>; путь можно задать параметром <code>--ffmpeg</code>. Если ffmpeg нужен, но не найден, файл не распознается, а в сообщении будет подсказка, что установить.</p>
@@ -1063,7 +1064,7 @@
 <p>Модель скачивается с Hugging Face при первом распознавании и хранится в его кэше: модель по умолчанию <code>gigaam-v4-e2e-rnnt</code> в квантизации int8 вместе с Silero VAD занимает около 255 МБ, в fp16 для NVIDIA GPU - около 485 МБ, модели <a href="../models/#diarization">разделения говорящих</a> - еще около 35 МБ при первом использовании. Кэш лежит в <code>~/.cache/huggingface</code>, другой каталог задает переменная окружения <code>HF_HOME</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="nb">export</span><span class="w"> </span><span class="nv">HF_HOME</span><span class="o">=</span>/data/models
 </code></pre></div>
-<p>Модель из кэша работает без сети. Для компьютера без интернета скопируйте на него весь каталог кэша - в нем и модель, и Silero VAD - и укажите его в <code>HF_HOME</code> (см. также <a href="../models/#local">Модели</a>). Чтобы в кэше были и модели разделения говорящих, перед копированием один раз запустите распознавание с <code>--diarize</code>. Веса в кэше должны подходить устройству, на котором пойдет распознавание: для NVIDIA GPU на компьютере без GPU скачайте их с <code>--quantization fp16</code> (модели не из <code>gigaam-v4-*</code> - с <code>none</code>), а кэш с весами int8 на GPU используйте с <code>--quantization int8</code>. После обновления stt-ru скопируйте кэш заново: новой версии могут понадобиться другие файлы моделей.</p>
+<p>Модель из кэша работает без сети. Для компьютера без интернета скопируйте на него весь каталог кэша - в нем и модель, и Silero VAD - и укажите его в <code>HF_HOME</code> (см. также <a href="../models/#local">Модели</a>). Чтобы в кэше были и модели разделения говорящих, перед копированием один раз запустите распознавание с <code>--diarize</code>. На компьютере без интернета задайте <code>HF_HUB_OFFLINE=1</code>: если файлов не хватает, ошибка появится сразу, без попыток их скачать. Веса в кэше должны подходить устройству, на котором пойдет распознавание: для NVIDIA GPU на компьютере без GPU скачайте их с <code>--quantization fp16</code> (модели не из <code>gigaam-v4-*</code> - с <code>none</code>), а кэш с весами int8 на GPU используйте с <code>--quantization int8</code>. После обновления stt-ru скопируйте кэш заново: новой версии могут понадобиться другие файлы моделей.</p>
 <p>stt-ru выключает телеметрию ONNX Runtime: идентификатор устройства не сохраняется, сведения об устройстве никуда не отправляются. Если в своей программе <code>onnxruntime</code> импортируется раньше <code>stt_ru</code>, задайте <code>ORT_DISABLE_TELEMETRY=1</code> сами.</p>
 <h2 id="devices">GPU и другие устройства<a class="headerlink" href="#devices" title="Permanent link">&para;</a></h2>
 <p>По умолчанию модель работает на CPU через пакет <code>onnxruntime</code>. Для других устройств его заменяют другой сборкой ONNX Runtime: для NVIDIA GPU - той же версии, для DirectML - последней (onnx-asr работает с ONNX Runtime 1.18.1 и новее):</p>
@@ -1098,10 +1099,11 @@
 </tbody>
 </table>
 <p>Замена для NVIDIA GPU:</p>
-<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>show<span class="w"> </span>onnxruntime<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>Version<span class="w">    </span><span class="c1"># версия, например 1.31.0</span>
+<div class="highlight"><pre><span></span><code>pip<span class="w"> </span>show<span class="w"> </span>onnxruntime<span class="w"> </span><span class="p">|</span><span class="w"> </span>grep<span class="w"> </span>Version<span class="w">    </span><span class="c1"># версия, например 1.32.0</span>
 pip<span class="w"> </span>uninstall<span class="w"> </span>-y<span class="w"> </span>onnxruntime
-pip<span class="w"> </span>install<span class="w"> </span>onnxruntime-gpu<span class="o">==</span><span class="m">1</span>.31.0
+pip<span class="w"> </span>install<span class="w"> </span>onnxruntime-gpu<span class="o">==</span><span class="m">1</span>.32.0
 </code></pre></div>
+<p>Моделям <code>nemo-parakeet-tdt-0.6b-v3</code> и <code>onnx-community/whisper-large-v3-turbo</code> на NVIDIA GPU нужен ONNX Runtime 1.32 или новее.</p>
 <p>Установка или обновление stt-ru и его дополнений (<code>pip install "stt-ru[service]"</code>, <code>pip install -U stt-ru</code>) снова ставит <code>onnxruntime</code> поверх GPU-сборки, и распознавание молча переходит на CPU. Ставьте дополнения до замены и повторяйте замену после каждого обновления.</p>
 <p>Требования сборок ONNX Runtime к драйверам и библиотекам - в <a href="https://onnxruntime.ai/docs/execution-providers/">документации ONNX Runtime</a>. По умолчанию (<code>--device auto</code>) stt-ru берет доступные устройства в порядке приоритета ONNX Runtime - GPU раньше CPU, - кроме CoreML и TensorRT; недоступное устройство, указанное явно, - ошибка с подсказкой, какой пакет поставить. На выбранном устройстве работает модель распознавания, а поиск речи и разделение говорящих - на процессоре. Для NVIDIA GPU есть готовый <a href="../docker/#gpu">Docker-образ</a>.</p>
 <h2 id="git">Установка с помощью <code>git</code><a class="headerlink" href="#git" title="Permanent link">&para;</a></h2>

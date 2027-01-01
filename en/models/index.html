@@ -1153,9 +1153,9 @@
 </table>
 <h2 id="quantization">Quantization<a class="headerlink" href="#quantization" title="Permanent link">&para;</a></h2>
 <p>By default (<code>auto</code>) the weights depend on the device. On a CPU, CoreML and DirectML these are int8: about four times smaller than the original ones and usually faster on a CPU. On an NVIDIA GPU int8 weights are several times slower, so <code>gigaam-v4-*</code> models are loaded in fp16 and the others with the original weights. fp16 weights are half the size of the original ones, and not every model has them.</p>
-<p><code>--quantization none</code> takes the original weights; a <a href="../evaluation/">quality evaluation</a> with both values shows the difference on your recordings. If a model has no int8 weights, the original ones are loaded with a warning.</p>
+<p><code>--quantization none</code> takes the original weights; a <a href="../evaluation/">quality evaluation</a> with both values shows the difference on your recordings. If the model or the <code>--model-dir</code> folder has no int8 weights, the original ones are loaded with a warning.</p>
 <h2 id="local">Model files on disk<a class="headerlink" href="#local" title="Permanent link">&para;</a></h2>
-<p><code>--model-dir</code> (the <code>model_dir</code> argument) takes the recognition model files from a folder: for example, a model downloaded by hand. If the folder does not exist, the model is downloaded into it. The folder must hold the weights that <code>--quantization auto</code> chooses for the device; otherwise set the quantization explicitly. Silero VAD is still taken from the Hugging Face cache, so on a computer without internet it is simpler to copy the whole cache and point <code>HF_HOME</code> to it (see <a href="../installation/#models">Installation</a>).</p>
+<p><code>--model-dir</code> (the <code>model_dir</code> argument) takes the recognition model files from a folder: for example, a model downloaded by hand. If the folder does not exist, the model is downloaded into it. If the folder holds weights other than the ones <code>--quantization auto</code> chooses for the device, set the quantization explicitly; the original weights are loaded instead of int8 even without it. Silero VAD is still taken from the Hugging Face cache, so on a computer without internet it is simpler to copy the whole cache and point <code>HF_HOME</code> to it (see <a href="../installation/#models">Installation</a>).</p>
 <div class="highlight"><pre><span></span><code>stt-ru<span class="w"> </span>transcribe<span class="w"> </span>call.wav<span class="w"> </span>-m<span class="w"> </span>gigaam-v4-e2e-rnnt<span class="w"> </span>--model-dir<span class="w"> </span>/models/gigaam-v4-e2e-rnnt
 </code></pre></div>
 <p>The GigaAM v4, Silero VAD and speaker separation models are pinned to a revision of their files on Hugging Face: updates there do not change the results of an installed stt-ru version. Other models are downloaded at their latest revision.</p>
@@ -1187,7 +1187,7 @@
 <div class="admonition info">
 <p><strong>stt_ru.vad.VadOptions</strong></p>
 </div>
-<p>Before recognition the recording is cut into speech segments: the models accept segments of at most 20-30 s. Speech is detected by <a href="https://github.com/snakers4/silero-vad">Silero VAD</a>, and the defaults are those of Silero VAD and onnx-asr.</p>
+<p>Before recognition the recording is cut into speech segments: many models accept segments of at most 20-30 s. Speech is detected by <a href="https://github.com/snakers4/silero-vad">Silero VAD</a>, and the defaults are those of Silero VAD and onnx-asr.</p>
 <table>
 <thead>
 <tr>
@@ -1214,7 +1214,7 @@
 <td style="text-align: left;"><code>--min-speech-ms</code></td>
 <td style="text-align: left;"><code>min_speech_duration_ms</code></td>
 <td style="text-align: left;"><code>250</code></td>
-<td style="text-align: left;">Shortest segment, ms: shorter ones are dropped</td>
+<td style="text-align: left;">Shortest segment including the padding, ms: shorter ones are dropped</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>--max-speech-s</code></td>
@@ -1238,6 +1238,8 @@
 </table>
 <ul>
 <li>A noisy recording gives segments of noise - raise <code>--vad-threshold</code>, for example to 0.6.</li>
+<li>Part of the speech in a noisy recording is lost - increase <code>--min-silence-ms</code>, for example to 500.</li>
+<li>Next to music, such as hold music in a call, the model can write a lone «Да.», «Угу.» or «Ну.» that nobody said. Check such segments by ear.</li>
 <li>The model misses quiet speech - lower the threshold to 0.35-0.4.</li>
 <li>Utterances are split into segments that are too short - increase <code>--min-silence-ms</code>, for example to 300: segments become longer and subtitles less frequent.</li>
 <li><code>max_speech_duration_s</code> must be at least one second longer than two <code>speech_pad_ms</code>.</li>

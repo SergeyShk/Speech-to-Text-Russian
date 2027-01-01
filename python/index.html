@@ -1068,9 +1068,9 @@
 </tr>
 <tr>
 <td style="text-align: left;"><code>providers</code></td>
-<td style="text-align: left;">list[str]</td>
+<td style="text-align: left;">list[str | tuple]</td>
 <td style="text-align: left;"><code>None</code></td>
-<td style="text-align: left;">Провайдеры ONNX Runtime по приоритету; <code>None</code> - доступные, кроме CoreML и TensorRT</td>
+<td style="text-align: left;">Провайдеры ONNX Runtime по приоритету, можно с параметрами: <code>("CUDAExecutionProvider", {"device_id": 1})</code>; <code>None</code> - доступные, кроме CoreML и TensorRT</td>
 </tr>
 <tr>
 <td style="text-align: left;"><code>vad</code></td>
@@ -1220,7 +1220,7 @@
 </tr>
 <tr>
 <td style="text-align: left;"><code>providers</code></td>
-<td style="text-align: left;">list[str]</td>
+<td style="text-align: left;">list[str | tuple]</td>
 <td style="text-align: left;"><code>None</code></td>
 <td style="text-align: left;">Провайдеры ONNX Runtime; <code>None</code> - процессор</td>
 </tr>
