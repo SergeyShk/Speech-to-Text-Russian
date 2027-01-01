@@ -1,5 +1,7 @@
 import contextlib
 import os
+import socket
+import ssl
 import sys
 import threading
 import warnings
@@ -13,6 +15,7 @@ import onnxruntime as rt
 from huggingface_hub.errors import LocalEntryNotFoundError
 from onnx_asr.adapters import TextResultsAsrAdapter, TimestampedSegmentResult, VadAdapter
 from onnx_asr.asr import Asr
+from onnx_asr.model_specs import create_asr_resolver
 from onnx_asr.utils import ModelFileNotFoundError, SampleRates
 
 from ..audio.loader import Samples
@@ -48,6 +51,8 @@ GPU_BATCH_SIZE = 4
 # Короткое «угу» GigaAM принимает за английское «mm-hmm»; в шуме помогает только от 2 с
 GIGAAM_MIN_DURATION = 2.0
 
+# Имя провайдера ONNX Runtime или имя с параметрами: ("CUDAExecutionProvider", {"device_id": 1})
+Provider = str | tuple[str, dict[str, Any]]
 Found = list[tuple[float, float, str]]
 Word = tuple[float, float, str]
 
@@ -79,13 +84,13 @@ def default_providers() -> list[str]:
     return [name for name in rt.get_available_providers() if name not in EXCLUDED_PROVIDERS]
 
 
-def choose_quantization(model: str, providers: Sequence[str]) -> str | None:
+def choose_quantization(model: str, providers: Sequence[Provider]) -> str | None:
     """
     Квантизация весов, подходящая устройству
 
     Аргументы:
         model (str): Имя модели onnx-asr
-        providers (list[str]): Провайдеры ONNX Runtime по приоритету
+        providers (list[str | tuple[str, dict]]): Провайдеры ONNX Runtime по приоритету
 
     Вывод:
         str: Если первый провайдер - CUDA, "fp16" для моделей gigaam-v4-* и None (исходные веса)
@@ -101,7 +106,9 @@ def choose_quantization(model: str, providers: Sequence[str]) -> str | None:
         True
     """
     # Энкодер int8 на CUDA в 15-20 раз медленнее исходного
-    if list(providers[:1]) != [CUDA_PROVIDER] or model in ONLY_INT8:
+    first = providers[0] if providers else CPU_PROVIDER
+    name = first if isinstance(first, str) else first[0]
+    if name != CUDA_PROVIDER or model in ONLY_INT8:
         return "int8"
     return "fp16" if model.startswith(GIGAAM_PREFIX) else None
 
@@ -126,21 +133,54 @@ def model_revision(model: str) -> str | None:
     return GIGAAM_REVISION if model.startswith(GIGAAM_PREFIX) else None
 
 
-def hub_error(error: Exception) -> LocalEntryNotFoundError | None:
+def is_unavailable(error: BaseException | None) -> bool:
     """
-    Ошибка сети или кэша Hugging Face, из-за которой не нашлись файлы модели
-
-    Описание:
-        onnx-asr сообщает о ней как об отсутствующем файле, а саму ошибку оставляет причиной
+    Не нашлись ли файлы модели из-за сети: в кэше их нет, а скачать не удалось
 
     Аргументы:
         error (Exception): Ошибка загрузки модели
 
     Вывод:
-        LocalEntryNotFoundError: Ошибка huggingface_hub; None, если дело не в сети и не в кэше
+        bool: True, если среди причин ошибки есть сбой сети или нехватка файлов в кэше
     """
+    network = (
+        LocalEntryNotFoundError,
+        ConnectionError,
+        TimeoutError,
+        socket.gaierror,
+        ssl.SSLError,
+    )
+    while error is not None:
+        if isinstance(error, network):
+            return True
+        cause = error.__cause__
+        # Сетевая библиотека может оставить системную ошибку только в контексте. Но там же
+        # бывает прошлая попытка onnx-asr - поиск в кэше, и о сети она ничего не говорит
+        if cause is None and not isinstance(error.__context__, ModelFileNotFoundError):
+            cause = error.__context__
+        error = cause
+    return False
+
+
+def load_failure(error: Exception) -> str:
+    """
+    Причина, по которой не загрузилась модель
+
+    Аргументы:
+        error (Exception): Ошибка загрузки модели
+
+    Вывод:
+        str: Текст ошибки с пояснениями onnx-asr, без точки в конце; если дело в сети,
+            то и об этом
+    """
+    # onnx-asr сообщает о пустом кэше как об отсутствующем файле, а саму ошибку оставляет причиной
     cause = error.__cause__
-    return cause if isinstance(cause, LocalEntryNotFoundError) else None
+    reason = cause if isinstance(cause, LocalEntryNotFoundError) else error
+    text = " ".join([str(reason), *getattr(error, "__notes__", [])])
+    text = text.replace("\n", " ").removesuffix(".")
+    if is_unavailable(error):
+        return f"файлов нет в кэше, а скачать их не удалось: {text}"
+    return text
 
 
 class Recognizer:
@@ -160,8 +200,9 @@ class Recognizer:
         quantization (str): Квантизация весов: "int8", "fp16", None - исходные веса
             или "auto" (см. choose_quantization)
         model_dir (str): Каталог с файлами модели; если каталога нет, модель скачивается в него
-        providers (list[str]): Провайдеры ONNX Runtime по приоритету,
-            например ["CUDAExecutionProvider"]; None - default_providers()
+        providers (list[str | tuple[str, dict]]): Провайдеры ONNX Runtime по приоритету, например
+            ["CUDAExecutionProvider"] или с параметрами [("CUDAExecutionProvider",
+            {"device_id": 1})]; None - default_providers()
         vad (VadOptions): Параметры поиска речи; None - значения по умолчанию
 
     Исключения:
@@ -179,12 +220,16 @@ class Recognizer:
         *,
         quantization: str | None = DEFAULT_QUANTIZATION,
         model_dir: str | os.PathLike[str] | None = None,
-        providers: Sequence[str] | None = None,
+        providers: Sequence[Provider] | None = None,
         vad: VadOptions | None = None,
     ) -> None:
         self.model = model
         self._model_dir = None if model_dir is None else Path(model_dir)
-        self._providers = default_providers() if providers is None else list(providers)
+        # onnx-asr сам создает каталог при загрузке, а из готового читает без сети
+        self._local = self._model_dir is not None and self._model_dir.is_dir()
+        self._providers: list[Provider] = [
+            *(default_providers() if providers is None else providers)
+        ]
         if quantization == DEFAULT_QUANTIZATION:
             quantization = choose_quantization(model, self._providers)
         self.quantization = quantization
@@ -209,7 +254,8 @@ class Recognizer:
         except Exception as error:
             variant = f" с квантизацией {self.quantization}" if self.quantization else ""
             raise ModelError(
-                f"Не удалось загрузить модель {self.model}{variant}: {hub_error(error) or error}"
+                f"Не удалось загрузить модель {self.model}{variant}: "
+                f"{load_failure(error)}{self._hint(error)}"
             ) from error
         try:
             # Вызов на каждые 32 мс записи: на GPU он вдвое дольше, чем на CPU
@@ -220,31 +266,59 @@ class Recognizer:
                 providers=[CPU_PROVIDER],
             )
         except Exception as error:
-            raise ModelError(
-                f"Не удалось загрузить Silero VAD: {hub_error(error) or error}"
-            ) from error
+            raise ModelError(f"Не удалось загрузить Silero VAD: {load_failure(error)}") from error
         return asr, silero
+
+    def _hint(self, error: Exception) -> str:
+        missing = isinstance(error, ModelFileNotFoundError)
+        if self._model_dir is not None:
+            if not missing:
+                return ""
+            return (
+                ". Проверьте модель и квантизацию; если загрузка в каталог прервалась, удалите его"
+            )
+        if is_unavailable(error):
+            return ". Если в кэше есть веса с другой квантизацией, укажите ее"
+        if missing:
+            return ". Таких весов у модели нет, или в кэше не все ее файлы и нужна сеть"
+        return ""
 
     def _load_weights(self, quantization: str | None) -> TextResultsAsrAdapter:
         if quantization != "int8":
             return self._load(quantization)
         if self.model in WITHOUT_INT8:
-            return self._fall_back(quantization)
+            self._use_original()
+            return self._load(None)
         try:
             return self._load(quantization)
         except ModelFileNotFoundError as error:
             # Без сети неизвестно, есть ли у модели int8
-            if hub_error(error) or (self._model_dir is not None and self._model_dir.is_dir()):
+            if is_unavailable(error) or self._local:
                 raise
-            return self._fall_back(quantization)
+            try:
+                asr = self._load_original()
+            except ModelFileNotFoundError:
+                # Исходных весов тоже нет: дело не в int8, а в неполном кэше
+                raise error from None
+        self._use_original()
+        return asr
 
-    def _fall_back(self, quantization: str) -> TextResultsAsrAdapter:
+    def _load_original(self) -> TextResultsAsrAdapter:
+        if self._model_dir is not None:
+            # Каталог уже создан попыткой загрузить int8, и onnx-asr больше не скачивал бы в него
+            create_asr_resolver(
+                self.model,
+                local_dir=self._model_dir,
+                revision=model_revision(self.model),
+                offline=False,
+            ).resolve_model()
+        return self._load(None)
+
+    def _use_original(self) -> None:
         warnings.warn(
-            f"У модели {self.model} нет весов {quantization}, загружаются исходные веса",
-            stacklevel=5,
+            f"У модели {self.model} нет весов int8, загружаются исходные веса", stacklevel=5
         )
         self.quantization = None
-        return self._load(None)
 
     def _load(self, quantization: str | None) -> TextResultsAsrAdapter:
         return onnx_asr.load_model(

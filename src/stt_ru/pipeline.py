@@ -11,7 +11,7 @@ import numpy as np
 import soundfile as sf
 
 from .asr import DEFAULT_MODEL, DEFAULT_QUANTIZATION, SAMPLE_RATES, Recognizer
-from .asr.recognizer import Word
+from .asr.recognizer import Provider, Word
 from .audio import Audio, load_audio
 from .audio.loader import Samples
 from .diarization import Diarizer, Timeline, check_speakers
@@ -66,7 +66,8 @@ class Transcriber:
         quantization (str): Квантизация весов: "int8", "fp16", None - исходные веса или "auto" -
             fp16 или исходные на NVIDIA GPU, int8 на остальных устройствах
         model_dir (str): Каталог с файлами модели
-        providers (list[str]): Провайдеры ONNX Runtime; None - default_providers()
+        providers (list[str | tuple[str, dict]]): Провайдеры ONNX Runtime по приоритету;
+            None - default_providers()
         vad (VadOptions): Параметры поиска речи
         split_channels (bool): Распознавать каналы отдельно; False - сводить в один
         ffmpeg (str): Путь к ffmpeg; None - поиск через find_ffmpeg
@@ -97,7 +98,7 @@ class Transcriber:
         *,
         quantization: str | None = DEFAULT_QUANTIZATION,
         model_dir: str | os.PathLike[str] | None = None,
-        providers: Sequence[str] | None = None,
+        providers: Sequence[Provider] | None = None,
         vad: VadOptions | None = None,
         split_channels: bool = True,
         ffmpeg: str | os.PathLike[str] | None = None,

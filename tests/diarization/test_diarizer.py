@@ -53,6 +53,7 @@ def embedder(monkeypatch):
     class FakeManager:
         def __init__(self, config):
             fake.providers = config["providers"]
+            fake.options = config["sess_options"]
 
         def create_se(self, resolver):
             assert resolver.model == diarizer.EMBEDDING_MODEL
@@ -245,6 +246,13 @@ def test_providers(monkeypatch, embedder, arguments, providers):
     assert seen["providers"] == embedder.providers == providers
 
 
+def test_embedder_graph_not_optimized(embedder):
+    """Оптимизация графа в ONNX Runtime 1.22-1.27 портит отпечатки"""
+    Diarizer()
+    level = diarizer.rt.GraphOptimizationLevel.ORT_DISABLE_ALL
+    assert embedder.options.graph_optimization_level == level
+
+
 class TestSpeech:
     def test_weight_only_from_speech(self, embedder, monkeypatch):
         seen = {}
@@ -309,5 +317,5 @@ def test_load_without_network(monkeypatch):
         )
 
     monkeypatch.setattr(diarizer, "create_se_resolver", broken)
-    with pytest.raises(ModelError, match=r"модели диаризации: сеть недоступна$"):
+    with pytest.raises(ModelError, match=r"диаризации: файлов нет в кэше, .*: сеть недоступна$"):
         Diarizer()

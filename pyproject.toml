@@ -1,6 +1,6 @@
 [project]
 name = "stt-ru"
-version = "0.5.0.dev3"
+version = "0.5.0.dev4"
 description = "Russian speech recognition: Python library, CLI, web service and Docker image"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -73,8 +73,10 @@ url = "https://test.pypi.org/simple/"
 publish-url = "https://test.pypi.org/legacy/"
 explicit = true
 
-# У soupsieve (зависимость nbconvert) исправления уязвимостей есть только для Python 3.11.5+
+# Для Python 3.11.5+ выходят новые pymdown-extensions и исправления уязвимостей в soupsieve
+# (зависимость nbconvert)
 [tool.uv.dependency-groups]
+docs = { requires-python = ">=3.11.5" }
 notebooks = { requires-python = ">=3.11.5" }
 
 [dependency-groups]

@@ -1,4 +1,6 @@
+import numpy as np
 import pytest
+from onnx_asr.vad import VadFrameChunk, segment_chunks
 
 from stt_ru.exceptions import ParameterError
 from stt_ru.vad import VadOptions
@@ -8,7 +10,7 @@ def test_defaults():
     assert VadOptions().as_kwargs() == {
         "threshold": 0.5,
         "neg_threshold": 0.35,
-        "min_speech_duration_ms": 250,
+        "min_speech_duration_ms": 190,
         "max_speech_duration_s": 20,
         "min_silence_duration_ms": 100,
         "speech_pad_ms": 30,
@@ -20,6 +22,26 @@ def test_defaults():
 )
 def test_implicit_neg_threshold(threshold, neg_threshold):
     assert VadOptions(threshold=threshold).as_kwargs()["neg_threshold"] == neg_threshold
+
+
+@pytest.mark.parametrize(
+    ("speech", "pad", "expected"), [(250, 50, 150), (100, 50, 0), (40, 30, 0)]
+)
+def test_min_speech_without_padding(speech, pad, expected):
+    options = VadOptions(min_speech_duration_ms=speech, speech_pad_ms=pad).as_kwargs()
+    assert options["min_speech_duration_ms"] == expected
+
+
+@pytest.mark.parametrize(("frames", "found"), [(7, True), (5, False)])
+def test_short_word(frames, found):
+    """Слово в 224 мс вместе с запасом длиннее 250 мс, слово в 160 мс - короче"""
+    step = 512
+    probabilities = np.zeros((1, 60), dtype=np.float32)
+    probabilities[0, 20 : 20 + frames] = 1
+    length = probabilities.shape[1] * step
+    chunk = VadFrameChunk(0, step, probabilities, np.array([60]), np.array([length]))
+    spans = list(segment_chunks([chunk], 16_000, batch_size=1, **VadOptions().as_kwargs()))
+    assert bool(spans) is found
 
 
 def test_explicit_neg_threshold():
