@@ -111,11 +111,13 @@ class ModelReport:
         model (str): Имя модели
         files (list[FileResult]): Результаты записей в порядке разметки
         error (str): Ошибка загрузки модели; None - модель загружена
+        quantization (str): Квантизация весов; None - исходные веса или модель не загружена
     """
 
     model: str
     files: list[FileResult] = field(default_factory=list)
     error: str | None = None
+    quantization: str | None = None
 
     @property
     def scored(self) -> list[FileResult]:
@@ -162,6 +164,7 @@ class ModelReport:
         """
         return {
             "model": self.model,
+            "quantization": self.quantization,
             "error": self.error,
             "wer": self.wer,
             "cer": self.cer,
@@ -242,7 +245,9 @@ def evaluate(
         MissingDependencyError: Если не установлен jiwer
     """
     jiwer = require_jiwer()
-    report = ModelReport(transcriber.recognizer.model)
+    report = ModelReport(
+        transcriber.recognizer.model, quantization=transcriber.recognizer.quantization
+    )
     uses = Counter(sample.audio for sample in samples)
     recognized: dict[Path, tuple[Transcript, float] | str] = {}
     for number, sample in enumerate(samples, 1):

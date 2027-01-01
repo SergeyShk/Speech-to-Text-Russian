@@ -527,6 +527,7 @@ def transcribe(parser: ArgumentParser, args: argparse.Namespace) -> None:
     except ModelError as error:
         print(f"stt-ru: ошибка: {error}", file=sys.stderr)
         sys.exit(1)
+    log(_loaded(transcriber))
     batch = Batch(
         transcriber,
         args.output_dir,
@@ -556,6 +557,10 @@ def transcribe(parser: ArgumentParser, args: argparse.Namespace) -> None:
         failed = bool(report.failed or denied)
     if failed:
         sys.exit(1)
+
+
+def _loaded(transcriber: Transcriber) -> str:
+    return f"Модель загружена, веса: {transcriber.recognizer.quantization or 'исходные'}"
 
 
 def _check_printing(parser: ArgumentParser, args: argparse.Namespace, formats: list[str]) -> None:
@@ -644,6 +649,7 @@ def evaluate(parser: ArgumentParser, args: argparse.Namespace) -> None:
                 print(f"stt-ru: ошибка: {error}", file=sys.stderr)
                 reports.append(ModelReport(model, error=str(error)))
                 continue
+            log(_loaded(transcriber))
             reports.append(evaluate_model(transcriber, samples, log=log))
             del transcriber
     except KeyboardInterrupt:
@@ -779,6 +785,7 @@ def serve(parser: ArgumentParser, args: argparse.Namespace) -> None:
     except ModelError as error:
         print(f"stt-ru: ошибка: {error}", file=sys.stderr)
         sys.exit(1)
+    log(_loaded(transcriber))
     jobs = JobQueue(
         transcriber,
         args.data_dir,

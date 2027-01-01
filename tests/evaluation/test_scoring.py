@@ -20,7 +20,7 @@ class FakeTranscriber:
     """Распознает по таблице: имя файла - фрагменты; нет в таблице - ошибка чтения"""
 
     def __init__(self, texts, channels=2, channel_map=()):
-        self.recognizer = SimpleNamespace(model="fake")
+        self.recognizer = SimpleNamespace(model="fake", quantization="fp16")
         self.texts = texts
         self.channels = channels
         self.channel_map = channel_map
@@ -62,7 +62,7 @@ class TestEvaluate:
         ]
         report = evaluate(transcriber, samples)
         first, second = report.files
-        assert report.model == "fake"
+        assert (report.model, report.quantization) == ("fake", "fp16")
         assert first.hypothesis == "Привет, как дела? Хорошо."
         assert (first.words, first.substitutions, first.deletions, first.insertions) == (
             6,
@@ -242,9 +242,10 @@ class TestModelReport:
             FileResult("a.wav", "пять минут", "5 минут", 6.0, 2.0, 2, 1, 0, 0, 10, 4, channel=1),
             FileResult("b.wav", "да", error="нет файла"),
         ]
-        document = ModelReport("fake", files).to_dict()
+        document = ModelReport("fake", files, quantization="int8").to_dict()
         assert document == {
             "model": "fake",
+            "quantization": "int8",
             "error": None,
             "wer": 0.5,
             "cer": 0.4,
